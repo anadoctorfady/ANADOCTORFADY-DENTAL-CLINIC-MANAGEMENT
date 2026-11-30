@@ -11,7 +11,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 from auth import (create_default_admin, hash_password, verify_password,
-                  change_user_password, delete_user, rename_user)
+                  change_user_finance_password, change_user_password,
+                  delete_user, rename_user)
 from sync_helpers import ensure_seq, merge, now_iso, rows_dict, upsert_sync
 from delta_pull import delta_pull
 from finance_sync import (init_tables as init_fin_tables, pull_financials,
@@ -34,6 +35,9 @@ def init_db(p):
       data_json TEXT, updated_at TEXT, updated_by TEXT);
     CREATE TABLE IF NOT EXISTS attendance(id INTEGER PRIMARY KEY,
       username TEXT, center_id TEXT, action TEXT, ts TEXT, device_id TEXT);""")
+    for _c in ("finance_password_hash TEXT", "finance_salt TEXT"):
+        try: c.execute(f"ALTER TABLE users ADD COLUMN {_c}")
+        except Exception: pass  # already exists (round 59)
     init_fin_tables(c); init_referral_tables(c); ensure_seq(c)
     created = create_default_admin(c); c.close(); return created
 def db():
@@ -112,7 +116,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/auth/login": return self._login(data)
         user = self._auth()
         if not user: return
-        if path == "/auth/change-password": return self._change_password(data, user)
+        if path in ("/auth/change-password", "/auth/change-finance-password"): return self._change_password(data, user, path.endswith("finance-password"))
         if path.startswith("/users/") and path.endswith("/rename"): return self._rename_user(path, data, user)
         if path == "/sync/push": return self._push(data, user)
         if path == "/attendance": return self._attendance(data, user)
@@ -135,9 +139,10 @@ class Handler(BaseHTTPRequestHandler):
         conn = db(); st, err = rename_user(conn, user, old, data.get("new_username")); conn.close()
         if st != 200: return self._json(st, {"ok": False, "error": err})
         self._json(200, {"ok": True, "username": data.get("new_username")})
-    def _change_password(self, data, user):
+    def _change_password(self, data, user, finance=False):
         conn = db(); target = data.get("username") or user["username"]
-        st, err = change_user_password(conn, user, target, data.get("old_password"), data.get("new_password"))
+        fn = change_user_finance_password if finance else change_user_password
+        st, err = fn(conn, user, target, data.get("old_password"), data.get("new_password"))
         conn.close()
         if st != 200: return self._json(st, {"ok": False, "error": err})
         self._json(200, {"ok": True})

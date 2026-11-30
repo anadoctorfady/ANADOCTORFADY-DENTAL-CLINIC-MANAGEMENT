@@ -32,7 +32,8 @@ TESTS = ["test_theme", "test_theme_mode", "test_hijri", "test_database", "test_p
  "test_r54_finance_scroll",
  "test_r55_header_adherence", "test_r55_adherence_model", "test_r55_charts_bidi",
  "test_r56_font_revert", "test_r56_wheel_page",
- "test_r57_settings_preview", "test_r57_meds_templates"]
+ "test_r57_settings_preview", "test_r57_meds_templates",
+ "test_r58_wheel_dialogs", "test_r58_sameline", "test_r58_template_texts", "test_r59_template_adds", "test_r59_finance_password", "test_telemetry_watcher"]
 def main():
     failed = 0
     for name in TESTS:

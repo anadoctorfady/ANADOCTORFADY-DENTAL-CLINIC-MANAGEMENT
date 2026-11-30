@@ -18,7 +18,7 @@ from src.ui.currency_picker import CurrencyPicker  # R25 item 5: searchable popu
 from src.models.database import get_setting, set_setting
 from src.models.backup_validate import restore_backup_safe, export_backup
 from src.ui.settings_sync_guide import open_linking_guide; from src.ui.settings_storage_ui import attach_storage_section
-from src.ui.settings_account import change_password, rename_user_ui
+from src.ui.settings_account import build_password_frames, change_password, rename_user_ui
 from src.utils.auth import get_current_role, get_current_user; from src.ui import settings_sections as _sections
 from src.ui.login import LoginWindow
 from src.ui.sync_now_ui import attach_sync_button
@@ -109,16 +109,9 @@ class SettingsTab(tk.Frame):
         self.refresh_role_sections()
         # Change Password (self only - policy: nobody changes another user's
         # password except the admin, and only via the server API).
-        pf = RoundedFrame(body, bg=th["panel"], border=th["border"], title=t("settings.pw_frame", self.lang), title_fg=th["text"]); pf.pack(fill="x", padx=10, pady=8); pf = pf.inner
-        self.pw_old = RoundedEntry(pf, width=14, show="•"); self.pw_old.grid(row=0, column=1, padx=4)
-        self.pw_new = RoundedEntry(pf, width=14, show="•"); self.pw_new.grid(row=0, column=3, padx=4)
-        self.pw_conf = RoundedEntry(pf, width=14, show="•"); self.pw_conf.grid(row=1, column=1, padx=4)
-        for (r, c, txt) in [(0, 0, t("settings.pw_old", self.lang)), (0, 2, t("settings.pw_new", self.lang)), (1, 0, t("settings.pw_confirm", self.lang))]:
-            tk.Label(pf, text=txt, bg=th["panel"], fg=th["text"]).grid(row=r, column=c, padx=6, pady=4)
-        tk.Label(pf, text=t("settings.pw_note", self.lang),
-                 bg=th["panel"], fg=th["muted"]).grid(row=2, column=0, columnspan=5, sticky="w", padx=6, pady=(2, 0))
-        rounded_button(pf, text=t("settings.pw_change", self.lang), bg=th["accent"], fg="white", relief="flat",
-                  command=lambda: change_password(self)).grid(row=0, column=4, rowspan=2, padx=8, sticky="ns")
+        # Round 59: both frames (login + finance password) live in
+        # settings_account.build_password_frames.
+        build_password_frames(self, body, th)
         # About lives in its own tab now (Item 13) - one short line here.
         tk.Label(body, text=t("settings.about_line", self.lang),
                  bg=th["bg"], fg=th["muted"], wraplength=800, justify="left").pack(fill="x", padx=10, pady=8)

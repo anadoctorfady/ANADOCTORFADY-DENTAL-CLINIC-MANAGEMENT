@@ -74,10 +74,13 @@ def test_migration_phrases_on_db_copy():
         conn.execute(ins, ("diagnosis", "Deep caries"))
         conn.execute(ins, ("complaint", "Patient says tooth 46 hurts at night"))  # user row
         conn.commit()
-        phrases.seed_if_empty()  # hook: cleanup_phrases()
+        phrases.seed_if_empty()  # hook: cleanup_phrases() + R58 renames
         rows = _phrase_rows(conn)
         assert ("complaint", "Persistent pain in front tooth") in rows
-        assert ("complaint", "ألم مستمر في السن الأمامي") in rows
+        # R58: the R49-cleaned text is itself renamed by the owner
+        # ("الأمامي" deleted) -- the migration layers, it is not lost.
+        assert ("complaint", "ألم مستمر في السن") in rows
+        assert ("complaint", "ألم مستمر في السن الأمامي") not in rows
         assert ("diagnosis", "Deep caries") in rows
         assert ("diagnosis", "Deep caries 36") not in rows
         assert rows.count(("diagnosis", "Deep caries")) == 1  # collision: stale deleted

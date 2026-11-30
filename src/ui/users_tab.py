@@ -13,6 +13,7 @@ from src.models.permissions import (PERM_GROUPS, get_user_grants, grant_perm,
                                     revoke_perm, perm_label, clear_user_grants,
                                     has_perm)
 from src.models.sync import SyncClient
+import src.ui.users_finance as uf
 from src.utils.auth import (create_user, delete_user, get_current_role,
                             get_current_user, list_users)
 ROLES = ["doctor", "nurse", "admin"]
@@ -36,11 +37,8 @@ class UsersTab(tk.Frame):
         self.role_var = tk.StringVar(value="doctor")
         RoundedCombobox(cf, textvariable=self.role_var, values=ROLES, width=8,
                      state="readonly").grid(row=1, column=1, padx=4, pady=4)
-        self.e_center = RoundedEntry(cf, width=12)
-        self.e_center.insert(0, get_setting("sync_center_id", "main") or "main")
-        self.e_center.grid(row=1, column=3, padx=4, pady=4)
-        self.e_admin_pw = RoundedEntry(cf, width=12, show="•")
-        self.e_admin_pw.grid(row=2, column=1, padx=4, pady=4)
+        self.e_center = RoundedEntry(cf, width=12); self.e_center.insert(0, get_setting("sync_center_id", "main") or "main"); self.e_center.grid(row=1, column=3, padx=4, pady=4)
+        self.e_admin_pw = RoundedEntry(cf, width=12, show="•"); self.e_admin_pw.grid(row=2, column=1, padx=4, pady=4)
         for (r, c, txt) in [(0, 0, t("users.username", self.lang)), (0, 2, t("users.password", self.lang)),
                             (1, 0, t("users.role", self.lang)), (1, 2, t("users.center", self.lang)),
                             (2, 0, t("users.admin_pw", self.lang))]:
@@ -57,6 +55,8 @@ class UsersTab(tk.Frame):
                   command=self._load).pack(side="left", padx=2)
         rounded_button(bf, text=t("users.delete", self.lang), bg="#EF4444", fg="white", relief="flat",
                   command=self.delete).pack(side="left", padx=6)
+        rounded_button(bf, text=t("users.fpw_reset_btn", self.lang), bg="#7C3AED", fg="white", relief="flat",
+                  command=lambda: uf.reset_finance_password(self)).pack(side="left", padx=6)
         self.tree = narrow_tree(lf, ("user", "role", "center"), 3, (110, 70, 80))
         self.tree.heading("user", text=t("users.col_user", self.lang)); self.tree.heading("role", text=t("users.col_role", self.lang)); self.tree.heading("center", text=t("users.col_center", self.lang))
         # Job 10: per-user extra-permission tree. Grants only ADD to the role default, never remove it (permissions.has_perm).

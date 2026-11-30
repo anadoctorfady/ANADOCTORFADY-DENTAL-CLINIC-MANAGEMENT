@@ -64,10 +64,13 @@ def test_version_compare():
     assert updater.parse_version("v2.x") is None
     assert updater.parse_version("") is None
     assert updater.parse_version(None) is None
-    assert updater.is_newer("v2.1.0") is False       # equal to app
-    assert updater.is_newer("2.1.0") is False        # equal, no v
+    assert updater.is_newer("v2.2.0") is False       # equal to app
+    assert updater.is_newer("2.2.0") is False        # equal, no v
     assert updater.is_newer("v2.0.9") is False       # older
-    assert updater.is_newer("v2.1.1") is True        # newer patch
+    assert updater.is_newer("v2.2.1") is True        # newer patch
+    assert updater.is_newer("v2.2.0", "2.1.0") is True  # a 2.1.0
+    # install IS offered the 2.2.0 release (tag strictly newer than
+    # the version it runs); equal means current, never offered.
     assert updater.is_newer("v2.10.0", "2.9.9") is True
     assert updater.is_newer("v3") is True            # short tuple
     assert updater.is_newer("garbage") is False      # malformed
@@ -103,7 +106,7 @@ def test_check_silent_failures():
         with _fetch(b"not json"):
             assert updater.check_for_update(now=now) is None
         _due(now)
-        with _fetch(_release(tag="v2.1.0")):  # not newer
+        with _fetch(_release(tag="v2.2.0")):  # not newer (equal to app)
             assert updater.check_for_update(now=now) is None
 
 

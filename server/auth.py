@@ -61,6 +61,45 @@ def change_user_password(conn, actor, target, old_password, new_password):
     return 200, None
 
 
+def set_user_finance_password(conn, username, new_password):
+    """Set a user's finance password (new hash+salt). True if the user
+    exists. A user with no finance password set unlocks Finance with
+    their login password (local fallback, round 59)."""
+    pw_hash, salt = hash_password(new_password)
+    cur = conn.execute("UPDATE users SET finance_password_hash=?, finance_salt=? WHERE username=?",
+                       (pw_hash, salt, username))
+    conn.commit()
+    return cur.rowcount > 0
+
+
+def _finance_old_matches(row, password):
+    """Old finance password when one is set, else the login password."""
+    if row[2]:
+        return verify_password(password, row[3], row[2])
+    return verify_password(password, row[1], row[0])
+
+
+def change_user_finance_password(conn, actor, target, old_password, new_password):
+    """Finance-password change on the server (round 59). Same policy
+    as change_user_password: a user changes their OWN finance password
+    with the old one (old finance password when set, else the login
+    password); an admin may change ANY user's finance password without
+    the old one. Returns (status, error_or_None)."""
+    if len(new_password or "") < 4:
+        return 400, "new password too short (min 4 chars)"
+    row = conn.execute("SELECT password_hash, salt, finance_password_hash, finance_salt FROM users WHERE username=?",
+                       (target,)).fetchone()
+    if not row:
+        return 404, "user not found / المستخدم غير موجود"
+    if target != actor["username"]:
+        if actor.get("role") != "admin":
+            return 403, "admin only / للمدراء فقط"
+    elif old_password is None or not _finance_old_matches(row, old_password):
+        return 401, "wrong old password / كلمة السر القديمة خاطئة"
+    set_user_finance_password(conn, target, new_password)
+    return 200, None
+
+
 def valid_username(name):
     """Username rule: 3-32 chars, no spaces or '/' (it appears in URLs)."""
     n = name or ""

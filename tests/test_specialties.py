@@ -57,7 +57,10 @@ def test_specialties_json_loads():
         assert s["name_en"] and s["name_ar"]
         for cat in CATS:
             items = s["phrases"][cat]
-            assert len(items) >= 6, (s["id"], cat)
+            # R58: the owner deleted one symptom each from oral_surgery,
+            # endodontics and prosthodontics, leaving those three lists
+            # at 5; the floor is 5 so no category is accidentally thin.
+            assert len(items) >= 5, (s["id"], cat)
             assert all(p.get("en") and p.get("ar") for p in items)
     assert len(phrases_for("orthodontics", "complaint")) >= 6
     assert all(isinstance(p, tuple) and len(p) == 2 for p in phrases_for("general", "diagnosis"))

@@ -1,11 +1,8 @@
-"""Firebase telemetry: same 4 fields (country added round 38,
-owner-directed — it never reached Firebase before), PUT to
-/installs/<id>.json every hour (round 40; was every 4h),
-silent on offline/denied, server POST untouched, no hardcoded URL.
-All network calls are mocked — the real Firebase is never touched.
-The exact Locked-mode rules the owner pastes into the Firebase
-console are embedded below and checked here, so the pasted rules and
-the code stay in agreement."""
+"""Firebase telemetry: same 5 fields (country added round 38,
+owner-directed; sent_at added in the round-60 fix), PUT to
+/installs/<id>.json every hour (round 40), silent on offline/
+denied, server POST untouched, no hardcoded URL. All network
+calls are mocked — the real Firebase is never touched."""
 import json, time, urllib.error
 from pathlib import Path
 from unittest.mock import patch
@@ -25,8 +22,8 @@ def _clear(key):
     c = get_connection(); c.execute("DELETE FROM settings WHERE key=?", (key,))
     c.commit(); c.close()
 def _reset():
-    for k in ("telemetry_url", "firebase_url", "telemetry_last_sent",
-              "telemetry_last_sent_firebase"): _clear(k)
+    for k in ("telemetry_url", "firebase_url", "telemetry_last_sent", "telemetry_last_sent_firebase",
+              "telemetry_last_denied", "telemetry_last_denied_firebase"): _clear(k)
     set_setting("telemetry_last_sent", "0")
     set_setting("telemetry_last_sent_firebase", "0")
 def _capture(calls):
@@ -34,9 +31,7 @@ def _capture(calls):
     return fake
 def _owner_rules():
     """The exact Locked-mode rules JSON the owner pastes into the
-    Firebase console Rules tab (writes only under installs/<id>,
-    reads denied everywhere). Kept here so the check survives
-    without a public doc."""
+    Firebase console Rules tab (writes only under installs/<id>)."""
     return {"rules": {
         "installs": {"$install_id": {".write": True, ".read": False}},
         ".read": False, ".write": False}}
@@ -46,25 +41,29 @@ def test_firebase_url_empty_by_default():
     T.set_firebase_url("  " + FAKE_FB + "  ")
     assert T.get_firebase_url() == FAKE_FB
     T.set_firebase_url(""); assert T.get_firebase_url() == ""
-def test_firebase_payload_exactly_four_keys():
+def test_firebase_payload_exactly_five_keys():
     # Round 38: was ..._three_keys; country is the 4th field now.
-    p = T.build_payload()
-    assert set(p) == {"install_id", "app_version", "platform", "country"}
+    # Round-60 fix: sent_at (UTC send time) is the 5th field.
+    with patch("src.models.geo_ip.country_from_ip", lambda: ""):
+        p = T.build_payload()
+    assert set(p) == {"install_id", "app_version", "platform", "country", "sent_at"}
     assert p["platform"] == "windows" and "country" in p
+    assert p["sent_at"].endswith("Z") and len(p["sent_at"]) == 20
 def test_firebase_put_shape():
     _reset(); T.set_firebase_url(FAKE_FB + "/")  # trailing slash: no double-up
     calls = []
-    with patch("urllib.request.urlopen", _capture(calls)):
+    with patch("urllib.request.urlopen", _capture(calls)), \
+         patch("src.models.geo_ip.country_from_ip", lambda: ""):
         assert T.maybe_send_firebase() is True
+        body = json.loads(calls[0].data.decode())
+        assert body["country"] == T.build_payload()["country"]
     assert len(calls) == 1; req = calls[0]
     iid = T.get_or_create_install_id()
     assert req.get_method() == "PUT"
     assert req.full_url == FAKE_FB + "/installs/" + iid + ".json"
     assert "//installs/" not in req.full_url
-    body = json.loads(req.data.decode())
-    assert set(body) == {"install_id", "app_version", "platform", "country"}
-    assert body["install_id"] == iid and body["app_version"] == T.APP_VERSION
-    assert body["country"] == T.build_payload()["country"]
+    assert set(body) == {"install_id", "app_version", "platform", "country", "sent_at"}
+    assert body["install_id"] == iid and body["app_version"] == T.APP_VERSION and body["sent_at"].endswith("Z")
     assert float(T._last_sent_ts("telemetry_last_sent_firebase")) > 0
     _reset()
 def test_no_firebase_url_no_send():
@@ -104,8 +103,8 @@ def test_firebase_denied_distinguishable():
     _reset()
 def test_firebase_denied_silent_stays_due():
     """Denied (401/403): never raises, shows no UI, never updates the
-    Firebase last-sent timestamp — stays due, retries once at the next
-    app launch (there is no in-app retry loop)."""
+    Firebase last-sent timestamp — stays due, but the watcher backs
+    off for an hour instead of retrying a config error every 60s."""
     _reset(); T.set_firebase_url(FAKE_FB)
     src = (ROOT / "src" / "models" / "telemetry.py").read_text(encoding="utf-8")
     assert "tkinter" not in src and "messagebox" not in src  # no UI ever
@@ -117,6 +116,18 @@ def test_firebase_denied_silent_stays_due():
             assert T.maybe_send() is False  # silent False, no raise
         assert T._last_sent_ts("telemetry_last_sent_firebase") == 0.0
         assert T.is_due_firebase() is True  # stays due: next launch only
+    _reset()
+def test_firebase_denied_backs_off_for_an_hour():
+    """Denied: not retried every 60s — backs off an hour, then pending."""
+    from src.models import telemetry_watcher as W
+    _reset(); T.set_firebase_url(FAKE_FB)
+    err = urllib.error.HTTPError(FAKE_FB, 403, "Denied", {}, None)
+    with patch("urllib.request.urlopen", side_effect=err):
+        assert T.maybe_send_firebase() is False
+    assert T._last_sent_ts("telemetry_last_sent_firebase") == 0.0
+    assert T.is_due_firebase() is True and W._any_pending() is False
+    set_setting("telemetry_last_denied_firebase", str(time.time() - 3601))
+    assert W._any_pending() is True
     _reset()
 def test_firebase_rules_snippet_in_docs():
     """The rules the owner pastes must match the implemented PUT:
@@ -134,7 +145,8 @@ def test_firebase_rules_snippet_in_docs():
 def test_server_post_unchanged_when_firebase_empty():
     _reset(); T.set_url("https://stats.example.com/ping"); T.set_firebase_url("")
     calls = []
-    with patch("urllib.request.urlopen", _capture(calls)):
+    with patch("urllib.request.urlopen", _capture(calls)), \
+         patch("src.models.geo_ip.country_from_ip", lambda: ""):
         assert T.maybe_send() is True
     assert len(calls) == 1
     assert calls[0].get_method() == "POST"

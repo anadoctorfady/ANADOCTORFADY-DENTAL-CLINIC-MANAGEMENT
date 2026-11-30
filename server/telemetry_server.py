@@ -1,8 +1,8 @@
 """ANADOCTORFADY telemetry server - stdlib only, no Flask.
 
 Privacy: POST /ping accepts ONLY {install_id, app_version, platform,
-country} (country optional — pre-round-38 clients send just the first
-three). Round 38: the client derives its country on-device and sends
+country, sent_at} (country + sent_at optional — pre-round-38 clients
+send just the first three). Round 38: the client derives its country on-device and sends
 it; the server prefers a valid client country and falls back to
 deriving one from the request IP via a free lookup (if reachable).
 Either way the IP is DISCARDED - never stored, never logged.
@@ -24,7 +24,7 @@ from urllib.parse import urlparse, parse_qs
 
 DB = Path(__file__).resolve().parent / "telemetry.db"
 TOKEN = os.environ.get("TELEMETRY_TOKEN", "change-me")
-ALLOWED_KEYS = {"install_id", "app_version", "platform", "country"}
+ALLOWED_KEYS = {"install_id", "app_version", "platform", "country", "sent_at"}
 REQUIRED_KEYS = {"install_id", "app_version", "platform"}
 
 
@@ -36,7 +36,7 @@ def _valid_country(code):
 
 def validate_payload(data):
     """True only for the allowed fields (the 3 originals required,
-    `country` optional since round 38), valid UUID + windows."""
+    `country` + `sent_at` optional since rounds 38 / 60-fix), valid UUID + windows."""
     if not isinstance(data, dict) or not REQUIRED_KEYS <= set(data) \
             or not set(data) <= ALLOWED_KEYS:
         return False
@@ -117,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {"error": "bad json"})
         if not validate_payload(data):
             return self._json(400, {"error": "only install_id, "
-                                             "app_version, platform, country allowed"})
+                                             "app_version, platform, country, sent_at allowed"})
         # Round 38: a valid client-sent country wins; otherwise the
         # IP is used ONLY to derive the country, then discarded.
         country = data.get("country")

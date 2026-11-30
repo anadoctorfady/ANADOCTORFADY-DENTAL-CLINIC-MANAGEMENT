@@ -107,6 +107,8 @@ def seed_if_empty():
     ensure_tables()
     try:  # R49-E: strip tooth numbers from stored built-in seeds (never breaks seeding)
         from src.models.template_cleanup import cleanup_phrases; cleanup_phrases()
+        from src.models.template_r58 import apply_phrase_edits; apply_phrase_edits()
+        from src.models.template_r59 import apply_phrase_edits as _r59p; _r59p()
     except Exception: pass
     conn = get_connection(); c = conn.cursor()
     n = c.execute("SELECT COUNT(*) FROM reusable_phrases").fetchone()[0]

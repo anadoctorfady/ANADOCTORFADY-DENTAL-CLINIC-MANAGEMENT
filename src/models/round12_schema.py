@@ -56,3 +56,10 @@ def ensure_round12_schema(cur):
             cur.execute(f"ALTER TABLE financials ADD COLUMN {col}")
         except sqlite3.OperationalError:
             pass  # already exists
+    # Round 59: users.finance_password_hash — the per-user FINANCE
+    # password (separate from the login password); NULL = not set, and
+    # the gate then falls back to the login password.
+    try:
+        cur.execute("ALTER TABLE users ADD COLUMN finance_password_hash TEXT")
+    except sqlite3.OperationalError:
+        pass  # already exists

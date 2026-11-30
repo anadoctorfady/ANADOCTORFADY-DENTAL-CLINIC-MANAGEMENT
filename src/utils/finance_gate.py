@@ -10,10 +10,14 @@ TIMEOUT_SECONDS (900 = 15 min) have passed WITHOUT ANY finance
 activity. Any finance activity resets the timer via touch() (called
 from the finance view: opening the tab, changing a total toggle,
 adding a record, calculating). touch() never unlocks a locked gate.
+
+Round 59: the gate now verifies the per-user FINANCE password
+(verify_finance); a user with no finance password set still unlocks
+with their login password (fallback).
 """
 import time
 from src.config.strings import t
-from src.utils.auth import verify
+from src.utils.finance_auth import verify_finance
 
 TIMEOUT_SECONDS = 900  # 15 minutes of no finance activity -> re-lock
 
@@ -23,7 +27,7 @@ class FinanceGate:
 
     def __init__(self, verify_fn=None):
         self._unlocked = False
-        self._verify = verify_fn or verify
+        self._verify = verify_fn or verify_finance
         self._last_activity = None  # monotonic seconds of last activity
 
     @property

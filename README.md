@@ -19,6 +19,10 @@ protected by their own separate password.
 
 ![Templates screen](r15_templates_ui.png)
 
+## Download
+
+**[Download ANADOCTORFADY v2.1.0 for Windows](https://github.com/anadoctorfady/ANADOCTORFADY-DENTAL-CLINIC-MANAGEMENT/releases/tag/v2.1.0)** — get `ANADOCTORFADY_Setup.exe` from the release page and install it. Nothing else needs to be installed, and the database is created automatically on first run. Windows may warn that the publisher is unknown (SmartScreen) on first run — choose "More info" then "Run anyway".
+
 ## What it does
 
 - **Patient files** — full four-part name, Gregorian and Hijri birth
@@ -33,14 +37,17 @@ protected by their own separate password.
   implants…), so you rarely type the same sentence twice. Every place
   that offers templates lets you pick Arabic or English for that place
   alone, and the app learns the phrases you type yourself.
-- **Prescriptions** — 315 medicines by scientific name, with coloured
+- **Arabic month names in your region's words** — pick Levant
+  (كانون الثاني، شباط…), Egypt & Gulf, or Maghreb in Settings, and
+  weekday names are written in full.
+- **Prescriptions** — 463 medicines by scientific name, with coloured
   warnings for drug interactions and the patient's allergies and
   diseases. Every prescription is saved to the patient file and prints
   as a bilingual PDF.
 - **Money, kept simple** — each visit shows its own total, paid and
   remaining. A patient can pay in advance and carry a credit balance.
-  Finance covers income, expenses, lab costs, salaries and debts, sits
-  behind its own password, and each doctor sees only his own income.
+  Finance covers income, expenses, lab costs, salaries and debts, is
+  protected by its own password, and each doctor sees only his own income.
 - **Appointments and attendance** — a calendar with quick booking and
   no double-booking, plus an attendance record for the team: signing
   in and out shows exactly when each person started and ended their
@@ -92,6 +99,10 @@ under any name.
 > هذا التطبيق مجاناً بالكامل، وأسأل الله أن يكون صدقة جارية عني وعن
 > والديّ وإخوتي وزوجتي وأولادي. — د. فادي عبد الكافي دعدوش
 
+## تحميل
+
+**[تحميل ANADOCTORFADY v2.1.0 لويندوز](https://github.com/anadoctorfady/ANADOCTORFADY-DENTAL-CLINIC-MANAGEMENT/releases/tag/v2.1.0)** — نزّل `ANADOCTORFADY_Setup.exe` من صفحة الإصدارات وثبّته. لا يحتاج أي برنامج آخر، وقاعدة البيانات تُنشأ تلقائياً عند أول تشغيل. وقد يحذّرك ويندوز عند أول تشغيل بأن الناشر غير معروف (SmartScreen) — اختر «مزيد من المعلومات» ثم «تشغيل على أي حال».
+
 ## ماذا يفعل
 
 - **ملفات المرضى** — ملفات مرتبة لكل مريض: الاسم الرباعي كاملاً،
@@ -104,7 +115,10 @@ under any name.
   جراحة، لبّية، أطفال، لثة، زرع…) فلا تكتب الجملة نفسها مرتين. وكل
   موضع فيه نماذج يتيح لك اختيار العربية أو الإنجليزية له وحده،
   والبرنامج يتعلّم العبارات التي تكتبها بنفسك.
-- **الوصفات** — 315 دواءً بالاسم العلمي، مع تنبيهات ملوّنة للتداخلات
+- **أسماء الأشهر العربية بكلمات منطقتك** — اختر الشام (كانون الثاني،
+  شباط…) أو مصر والخليج أو المغرب العربي من الإعدادات، وأسماء أيام
+  الأسبوع مكتوبة كاملة.
+- **الوصفات** — 463 دواءً بالاسم العلمي، مع تنبيهات ملوّنة للتداخلات
   الدوائية وحساسية المريض وأمراضه. كل وصفة تُحفظ في ملف المريض وتُطبع
   PDF ثنائي اللغة.
 - **الحسابات ببساطة** — لكل جلسة إجماليها ومدفوعها ومتبقّيها. ويمكن

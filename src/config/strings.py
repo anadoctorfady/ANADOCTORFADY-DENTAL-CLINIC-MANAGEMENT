@@ -55,7 +55,7 @@ EN = {
     "dlg.cp_hint": "Tick several items, then Paste selected — one per line",
     "dlg.cp_empty": "Clipboard history is empty", "dlg.cp_paste_selected": "Paste selected",
     "dlg.cp_paste_all": "Paste all", "dlg.cp_clear": "Clear", "dlg.cp_cancel": "Cancel",
-    "dlg.fg_title": "Finance unlock", "dlg.fg_prompt": "Enter your password to view finances",
+    "dlg.fg_title": "Finance unlock", "dlg.fg_prompt": "Enter your finance password to view finances",
     "dlg.fg_unlock": "Unlock", "dlg.fg_wrong": "Wrong password",
 }
 AR = {
@@ -103,7 +103,7 @@ AR = {
     "dlg.cp_title": "📋 سجل الحافظة (اختيار متعدد)",
     "dlg.cp_hint": "حدّد عدة عناصر ثم اضغط «لصق المحدد» — عنصر في كل سطر", "dlg.cp_empty": "سجل الحافظة فارغ",
     "dlg.cp_paste_selected": "لصق المحدد", "dlg.cp_paste_all": "لصق الكل", "dlg.cp_clear": "مسح",
-    "dlg.cp_cancel": "إلغاء", "dlg.fg_title": "فتح المالية", "dlg.fg_prompt": "أدخل كلمة السر لعرض المالية",
+    "dlg.cp_cancel": "إلغاء", "dlg.fg_title": "فتح المالية", "dlg.fg_prompt": "أدخل كلمة السر المالية لعرض المالية",
     "dlg.fg_unlock": "فتح", "dlg.fg_wrong": "كلمة السر غير صحيحة",
 }
 

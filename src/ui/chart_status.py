@@ -18,13 +18,16 @@ written anywhere in the app, so it is NOT a source here.
 - insert_selected_teeth(tab, teeth): selecting teeth auto-inserts
   their numbers into ALL FOUR clinical fields (complaint, symptoms,
   diagnosis, procedures), each number at most once per field
-  (round 17 item 6; round 16 had procedures only).
+  (round 17 item 6; round 16 had procedures only). Round 58: the
+  numbers form the line's HEAD (entry_line.insert_teeth), so the
+  template picks follow on the same line.
 """
 import tkinter as tk
 
 from src.models.database import get_connection
 from src.ui.chart_tooltip import (format_history, open_history_popup,
                                   tooth_history, treated_details)
+from src.ui.entry_line import insert_teeth, scrub_teeth
 
 __all__ = ["treated_teeth", "refresh_chart_status", "tooth_history",
            "treated_details", "insert_selected_teeth"]
@@ -110,17 +113,13 @@ FIELD_ATTRS = ("txt_complaint", "txt_sym", "txt_diagnosis", "txt_procedure")
 
 
 def _insert_into(widget, teeth):
-    """Append the tooth numbers not already present in `widget` as a
-    comma-joined suffix (the round-16 procedures convention), keeping
-    any typed text untouched."""
+    """Add newly selected tooth numbers to the field's line HEAD
+    (round 58, entry_line.insert_teeth), keeping typed text."""
     cur = widget.get("1.0", tk.END).strip()
-    have = {n for n in cur.replace(",", " ").split() if n}
-    missing = [n for n in teeth if n not in have]
-    if not missing:
-        return
-    new = (cur + ", " if cur else "") + ", ".join(missing)
-    widget.delete("1.0", tk.END)
-    widget.insert("1.0", new)
+    new = insert_teeth(cur, teeth)
+    if new != cur:
+        widget.delete("1.0", tk.END)
+        widget.insert("1.0", new)
 
 
 def insert_selected_teeth(tab, teeth):
@@ -138,20 +137,14 @@ def insert_selected_teeth(tab, teeth):
 
 def _scrub_field(widget, drop):
     """Remove auto-inserted tooth numbers (the `drop` set) from one
-    field: a comma segment is removed only when it consists solely
-    of dropped numbers, so typed text -- even text containing a
-    number inside a sentence -- is never touched."""
+    field: round 58, entry_line.scrub_teeth -- from the line head
+    and from any legacy pure-number comma segment, so typed text
+    -- even text containing a number inside a sentence -- is never
+    touched."""
     cur = widget.get("1.0", tk.END).strip()
     if not cur:
         return
-    kept = []
-    for seg in cur.split(","):
-        toks = seg.split()
-        if toks and all(tok in drop for tok in toks):
-            continue  # a pure auto-inserted number segment
-        if seg.strip():
-            kept.append(seg.strip())
-    new = ", ".join(kept)
+    new = scrub_teeth(cur, drop)
     if new != cur:
         widget.delete("1.0", tk.END)
         if new:

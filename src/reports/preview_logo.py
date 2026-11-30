@@ -29,7 +29,12 @@ def preview_logo_label(parent):
         from PIL import Image, ImageTk
         im = Image.open(path)
         im.thumbnail((MAX_W, MAX_H))
-        photo = ImageTk.PhotoImage(im)
+        # master=parent: a bare PhotoImage binds to Tk's default
+        # root, which in a multi-root process (the gate) is a
+        # different interpreter than the label's -- "image pyimageN
+        # doesn't exist". In the app there is one root, so behaviour
+        # there is unchanged.
+        photo = ImageTk.PhotoImage(im, master=parent)
     except Exception:
         return None
     lbl = tk.Label(parent, image=photo, bg=parent.cget("bg"))

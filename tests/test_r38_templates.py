@@ -80,7 +80,12 @@ def test_arabic_necrosis_term_fixed():
 
 
 def test_seed_counts_unchanged():
-    """Terminology only: no template added or dropped."""
+    """Terminology only in round 38; round 58 (owner-ordered) deleted one
+    symptom in oral_surgery, endodontics and prosthodontics (25->24) and
+    added one periodontics diagnosis (25->26). Round 59 (owner-ordered)
+    added 10 caries classes to general diagnosis and 6 filling/X-ray
+    types to general procedures (general 25->41). All other totals
+    unchanged; phrases_seed.json counts unchanged (renames only)."""
     phrases = json.loads((DATA / "phrases_seed.json").read_text(encoding="utf-8"))
     assert {k: len(v) for k, v in phrases.items()} == {
         "complaint": 21, "symptom": 18, "diagnosis": 20, "procedure": 19,
@@ -88,5 +93,8 @@ def test_seed_counts_unchanged():
         "allergy": 24}
     specs = json.loads((DATA / "specialties.json").read_text(encoding="utf-8"))
     assert len(specs["specialties"]) == 8
+    expected = {"general": 41, "orthodontics": 25, "oral_surgery": 24,
+                "endodontics": 24, "pediatric": 25, "periodontics": 26,
+                "implantology": 25, "prosthodontics": 24}
     for sp in specs["specialties"]:
-        assert sum(len(v) for v in sp["phrases"].values()) == 25
+        assert sum(len(v) for v in sp["phrases"].values()) == expected[sp["id"]]

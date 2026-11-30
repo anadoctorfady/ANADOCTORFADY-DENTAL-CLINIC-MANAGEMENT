@@ -12,6 +12,7 @@ AND queued for sync with author = the nurse.
 GUI tests skip with no display."""
 import json
 import tkinter as tk
+import uuid
 
 from src.models.database import get_connection, init_db
 from src.models.referrals import list_referrals
@@ -22,6 +23,11 @@ from tests.test_r18_patient_edit_delete import _patch_msgs, _row
 from tests.test_r18_search_phone import _cleanup, _seed
 
 NURSE = "r23_nurse"
+# Unique per run: _seed raises DuplicatePatientError when a patient
+# with the same three names already exists, and the live fixture
+# carries a leftover 'R23Tree' row (file #987226) from an earlier
+# suite run against the live DB -- a fixed seed collides with it.
+_S = uuid.uuid4().hex[:6]
 
 
 def _ensure_nurse():
@@ -70,7 +76,7 @@ def test_nurse_dialog_internal_referral_written_and_queued():
     if root is None:
         print("SKIP nurse_dialog (no display)"); return
     _ensure_nurse()
-    fid = _seed("R23Nu", "R23Dad", "R23Gpa", "R23Fam")
+    fid = _seed(f"R23Nu{_S}", "R23Dad", "R23Gpa", "R23Fam")
     from src.ui.refer_dialog import open_refer_dialog
     app = _NurseApp(patient=_row(fid)); caps, restore = _patch_msgs()
     try:
@@ -139,7 +145,7 @@ def test_nurse_referral_visible_in_clinical_history_tree():
     if root is None:
         print("SKIP nurse_tree (no display)"); return
     _ensure_nurse()
-    fid = _seed("R23Tree", "R23Dad", "R23Gpa", "R23Fam")
+    fid = _seed(f"R23Tree{_S}", "R23Dad", "R23Gpa", "R23Fam")
     from src.ui.clinical import ClinicalTab
     from src.ui.refer_dialog import open_refer_dialog
     app = _TabApp(_row(fid)); caps, restore = _patch_msgs()

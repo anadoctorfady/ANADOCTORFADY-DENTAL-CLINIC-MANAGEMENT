@@ -51,7 +51,17 @@ def combined_templates(category, query="", lang=None):
     return out
 
 def _insert(widget, text, mode):
-    if mode == "Replace":
+    """Round 58: in a real text widget the pick lands beside the
+    tooth-number head on the same line (" + " join, entry_line).
+    The EntryTextAdapter (diseases/allergies) is NOT a Tk widget
+    and keeps its old comma path (parse_list splits on commas)."""
+    if callable(getattr(widget, "winfo_class", None)):
+        from src.ui.entry_line import append_pick, replace_pick
+        cur = widget.get("1.0", tk.END).strip()
+        new = replace_pick(cur, text) if mode == "Replace" else append_pick(cur, text)
+        widget.delete("1.0", tk.END)
+        widget.insert("1.0", new)
+    elif mode == "Replace":
         widget.delete("1.0", tk.END)
         widget.insert("1.0", text)
     else:

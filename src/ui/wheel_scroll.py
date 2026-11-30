@@ -1,9 +1,8 @@
 """Mouse-wheel scrolling for canvas pages (round 12; fixed round 14).
 
 Round 14 root cause: bind_canvas_wheel() called canvas.bind_all()
-WITHOUT add="+", and Tk's bind REPLACES the previous "all" binding --
-only the last-registered canvas ever scrolled. Now every registration
-uses add="+", and each handler stays scoped to its own canvas subtree.
+WITHOUT add="+", so Tk's bind REPLACED the previous "all" binding;
+now every registration uses add="+", scoped to its own subtree.
 Windows (<MouseWheel>) and Linux/X11 (<Button-4>/<Button-5>).
 
 ROUND 56 -- GLOBAL PAGE SCROLL (owner's ask): the wheel must move the
@@ -18,11 +17,9 @@ itself instead -- so the wheel is never swallowed. Text fields keep
 their own wheel when their content overflows; when it fits, the
 wheel scrolls the page. Tile grids, the calendar grid and the dental
 chart are non-scrollable children of their page canvas, so the page
-handler scrolls the page over them (the chart's old horizontal wheel
-binding was removed; the jaw still scrolls via its scrollbar).
+handler scrolls the page over them.
 
-Usage: bind_canvas_wheel(canvas) once per scroll page;
-install_page_wheel(root) once per app.
+Usage: bind_canvas_wheel(canvas) once per scroll page; install_page_wheel(root) once per app.
 """
 import tkinter as tk
 from tkinter import ttk
@@ -66,12 +63,15 @@ def _steps(event):
 
 
 def _contains(canvas, widget):
-    """True when `widget` is `canvas` or lives inside it."""
+    """True when `widget` is `canvas` or lives inside it -- in the
+    SAME toplevel (round 58: a dialog's list is never 'inside' the
+    main page's canvas, even though its path inherits the parent)."""
     try:
         prefix, path = str(canvas), str(widget)
     except Exception:
         return False
-    return path == prefix or path.startswith(prefix + ".")
+    return (path == prefix or path.startswith(prefix + ".")) \
+        and widget.winfo_toplevel() == canvas.winfo_toplevel()
 
 
 def page_canvas_for(widget):

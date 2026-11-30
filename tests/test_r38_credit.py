@@ -109,9 +109,14 @@ def test_credit_alert_replaces_amber():
 def test_doctor_income_counts_advance_payment():
     from src.models.finance import doctor_income
     fid = _patient("R38 Income")
+    # Doctor name is unique per run: doctor_income aggregates GLOBALLY
+    # by doctor, so a fixed name would also count a leftover payment
+    # from any earlier run against this DB copy (the live fixture
+    # carries one from the 2026-11-28 accidental suite run).
+    doc = f"doc_r38_{fid}"
     payments.save_standalone_payment(fid, 700, "2026-11-21",
-                                     doctor="doc_r38", entered_by="nurse1")
-    inc = doctor_income("doc_r38", "2026-11-01", "2026-11-30")
+                                     doctor=doc, entered_by="nurse1")
+    inc = doctor_income(doc, "2026-11-01", "2026-11-30")
     assert inc["paid"] == 700.0 and inc["count"] == 1, inc
 
 

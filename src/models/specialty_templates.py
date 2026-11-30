@@ -27,6 +27,8 @@ def ensure_tables(conn):
     conn.commit()
     try:  # R49-E: strip tooth numbers from stored built-in seeds + override keys
         from src.models.template_cleanup import cleanup_specialty, cleanup_overrides; cleanup_specialty(conn); cleanup_overrides()
+        from src.models.template_r58 import apply_specialty_edits, apply_override_edits; apply_specialty_edits(conn); apply_override_edits()
+        from src.models.template_r59 import apply_specialty_edits as _r59s, apply_override_edits as _r59o; _r59s(conn); _r59o()
     except Exception: pass
 def _rows(cur):
     return [dict(r) for r in cur.fetchall()]

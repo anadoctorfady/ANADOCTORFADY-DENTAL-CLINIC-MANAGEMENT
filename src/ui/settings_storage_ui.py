@@ -108,7 +108,8 @@ def refresh_logo_preview(tab):
         from PIL import Image, ImageTk
         im = Image.open(path)
         im.thumbnail((120, 44))
-        tab._logo_photo = ImageTk.PhotoImage(im)
+        # master=label: bare PhotoImage binds to Tk's default root (see preview_logo.py).
+        tab._logo_photo = ImageTk.PhotoImage(im, master=tab._logo_preview)
         tab._logo_preview.config(image=tab._logo_photo, text="")
     except Exception:
         tab._logo_photo = None

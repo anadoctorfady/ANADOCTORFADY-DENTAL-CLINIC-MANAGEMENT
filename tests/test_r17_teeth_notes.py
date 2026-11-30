@@ -54,7 +54,8 @@ def test_teeth_inserted_into_all_four_fields_no_duplicates():
     if tab is None:
         _cleanup(fid); print("SKIP (no display)"); return
     try:
-        # Typed text first: numbers are appended, never replacing it.
+        # Typed text first: numbers become the line's head (round 58),
+        # never replacing the typed text.
         tab.txt_complaint.insert("1.0", "Toothache")
         tab.chart.toggle("16")
         tab.chart.toggle("11")
@@ -63,7 +64,7 @@ def test_teeth_inserted_into_all_four_fields_no_duplicates():
             toks = _tokens(tab, attr)
             assert toks.count("16") == 1, (attr, _text(tab, attr))
             assert toks.count("11") == 1, (attr, _text(tab, attr))
-        assert _text(tab, "txt_complaint").startswith("Toothache"), \
+        assert _text(tab, "txt_complaint") == "16, 11 Toothache", \
             _text(tab, "txt_complaint")
         # Empty fields get the plain comma-joined convention.
         assert _text(tab, "txt_procedure") == "16, 11", \
