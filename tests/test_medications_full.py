@@ -8,8 +8,10 @@ def test_count_all_classes():
     # R19-C audit pin: exactly 315 seed drugs (311 audited + 4 added);
     # R49: 463 = 315 + 40 missing single components + 108 new fixed-dose
     # combinations (2 further combos were already present, upgraded in
-    # place); any future add/remove must update this pin deliberately.
-    assert len(meds) == 463, len(meds)
+    # place); R61: 729 = 463 + 87 missing singles + 180 new FDCs - 1
+    # order-duplicate removed; R63: 781 = 729 + 26 singles + 26 combos;
+    # any future add/remove must update this pin deliberately.
+    assert len(meds) == 781, len(meds)
     cats = {m["category"] for m in meds}
     for c in ["Antibiotic", "Cardiovascular", "Diabetes", "Respiratory", "CNS", "GI"]:
         assert c in cats, c

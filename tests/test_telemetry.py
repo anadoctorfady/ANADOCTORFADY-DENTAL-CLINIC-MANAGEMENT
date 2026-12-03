@@ -1,12 +1,14 @@
 """Telemetry: silent automatic, always ON (no off switch), every
 hour (round 40, owner decision 2026-11-21 — was every 4h),
-only 5 fields, offline silent. ROUND-38 RE-PIN (owner-directed):
+only 7 fields, offline silent. ROUND-38 RE-PIN (owner-directed):
 the payload was exactly 3 fields until the owner confirmed Firebase
 receives installs but never the country — `country` is now a field,
 derived from the IP first (geo_ip), on-device fallback. Round-60
 fix: `sent_at` (UTC send time) is the 5th field, and the watcher
 sends at once on offline→online reconnection, bypassing the hourly
-cap — never while a denial backoff runs. Nothing else about the
+cap — never while a denial backoff runs. Round 63: `city` (from the
+IP, "unknown" on fallback) is the 6th field and `first_seen` (first
+successful send, stored once) the 7th. Nothing else about the
 payload may ever appear (no ip / name / patient data)."""
 import importlib.util
 import time
@@ -24,18 +26,23 @@ def _server():
 def test_install_id_stable_uuid():
     a, b = T.get_or_create_install_id(), T.get_or_create_install_id()
     assert a == b and str(uuid.UUID(a)) == a
-def test_payload_exactly_five_keys():
+def test_payload_exactly_seven_keys():
     # Round 38: was test_payload_exactly_three_keys; country added.
     # Round-60 fix: sent_at (UTC send time) is the 5th field.
+    # Round 63: city (6th, from the IP) + first_seen (7th, first
+    # successful send, stored once) added for Firebase-visible stats.
     from src.models import geo_ip
     geo_ip._reset_cache()
-    with patch("src.models.geo_ip.country_from_ip", lambda: ""):
+    _clear("telemetry_first_seen")
+    with patch("src.models.geo_ip.location_from_ip", lambda: ("", "")):
         p = T.build_payload()
     assert set(p) == {"install_id", "app_version", "platform", "country",
-                      "sent_at"}
-    assert p["app_version"] == "2.2.0"  # round 60 version bump (was 2.1.0)
+                      "city", "first_seen", "sent_at"}
+    assert p["app_version"] == "2.2.1"  # round 62 version bump (was 2.2.0)
     assert p["platform"] == "windows" and "ip" not in p and "name" not in p and "patient" not in str(p)
     assert p["country"] == "unknown" or (len(p["country"]) == 2 and p["country"].isalpha())
+    assert p["city"] == "unknown"  # IP lookup stubbed to ("", "")
+    assert p["first_seen"] == p["sent_at"]  # nothing stored yet: first send is now
     sent = datetime.strptime(p["sent_at"], "%Y-%m-%dT%H:%M:%SZ")
     assert abs((datetime.utcnow() - sent).total_seconds()) < 120
     geo_ip._reset_cache()
@@ -58,11 +65,12 @@ def test_interval_one_hour():
     assert T.is_due(now) is True
     _clear("telemetry_last_sent")
 def test_no_url_no_send():
-    _clear("telemetry_last_sent"); T.set_url("")
+    _clear("telemetry_last_sent"); T.set_url(""); T.set_firebase_url("")  # R61: Firebase now has a seeded default; clear it to test "no URL"
     assert T.maybe_send() is False; T.set_url("")
 def test_unreachable_url_silent():
     set_setting("telemetry_last_sent", "0")  # due, so it attempts
     T.set_url("http://127.0.0.1:9/ping")
+    T.set_firebase_url("")  # R61: seeded default would otherwise PUT to the real Firebase
     assert T.maybe_send() is False  # no exception, no crash
     assert T._last_sent_ts() == 0.0  # failed send must not mark sent
     T.set_url(""); _clear("telemetry_last_sent")
@@ -85,14 +93,17 @@ def test_server_rejects_extra_fields():
 
 
 def test_ip_country_used_when_lookup_succeeds():
-    """Round-60 fix: the IP lookup wins over the on-device country."""
+    """Round-60 fix: the IP lookup wins over the on-device country.
+    R63: the endpoint is /json now (city + country in one call), so
+    the stub returns the JSON body, not the old plain-text code."""
     class Resp:
         def __enter__(self): return self
         def __exit__(self, *a): return False
-        def read(self): return b"sy\n"
+        def read(self): return b'{"city": "Damascus", "country": "SY"}'
     _clear("telemetry_last_sent")
     with patch("urllib.request.urlopen", lambda *a, **k: Resp()):
         assert T.build_payload()["country"] == "SY"
+        assert T.build_payload()["city"] == "Damascus"
     from src.models import geo_ip
     geo_ip._reset_cache()
 
@@ -155,6 +166,7 @@ def test_watcher_retries_offline_then_sends_when_online():
     _reset_watcher()
 def test_watcher_no_duplicate_send_within_hour():
     _reset_watcher(); T.set_url("https://stats.example.com/ping")
+    T.set_firebase_url("")  # R61: Firebase has a seeded default now; clear it to test the server leg alone
     set_setting("telemetry_last_sent", str(time.time()))  # just sent
     sleeps = []
     def boom(req, timeout=None):
@@ -168,7 +180,8 @@ def test_watcher_no_duplicate_send_within_hour():
     assert sleeps == [5, 5]
     _reset_watcher()
 def test_watcher_no_url_polls_slowly():
-    _reset_watcher()  # no destination configured at all
+    _reset_watcher()  # R61: "no URL" now needs explicit clears — the Firebase default is seeded
+    T.set_url(""); T.set_firebase_url("")
     calls, sleeps = [], []
     with patch.object(W, "maybe_send", lambda: calls.append(1) or False):
         W._watcher_loop(sleep=sleeps.append, _iterations=3)
@@ -177,7 +190,7 @@ def test_watcher_no_url_polls_slowly():
     assert calls == [] and sleeps == [300, 300, 300]  # no busy loop
     _reset_watcher()
 def test_watcher_thread_is_daemon():
-    _reset_watcher()  # no URLs: the thread just sleeps 5 min, harmless
+    _reset_watcher(); T.set_firebase_url("")  # R61: seeded default cleared, so the thread just sleeps 5 min, harmless
     thread = T.maybe_send_async()
     assert thread.daemon is True and thread.name == "telemetry-watcher"
     assert thread.is_alive() is True

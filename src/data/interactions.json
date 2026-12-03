@@ -1174,5 +1174,47 @@
   "severity": "severe",
   "message_en": "Atomoxetine + MAOI: atomoxetine with MAOIs risks severe cardiovascular reactions - combination contraindicated; allow a 14-day washout.",
   "message_ar": "أتوموكسيتين + MAOI: الأتوموكسيتين مع مثبطات أكسيداز أحادي الأمين يخاطر بتفاعلات قلبية وعائية شديدة - الجمع ممنوع؛ اترك فترة غسل 14 يوماً."
+ },
+ {
+  "drug_a": "ProteaseInhibitor",
+  "drug_b": "Statin",
+  "severity": "moderate",
+  "message_en": "ProteaseInhibitor + Statin: protease inhibitors strongly inhibit statin metabolism - myopathy/rhabdomyolysis risk. Use the lowest statin dose; simvastatin is contraindicated.",
+  "message_ar": "مثبطات البروتياز + الستاتينات: مثبطات البروتياز تثبط بقوة استقلاب الستاتينات - خطر اعتلال العضلات وانحلال الربيدات. استخدم أقل جرعة ستاتين؛ السيمفاستاتين ممنوع."
+ },
+ {
+  "drug_a": "ProteaseInhibitor",
+  "drug_b": "Benzodiazepine",
+  "severity": "severe",
+  "message_en": "ProteaseInhibitor + Benzodiazepine: protease inhibitors strongly increase benzodiazepine levels - prolonged sedation and respiratory depression risk. Midazolam and triazolam are contraindicated.",
+  "message_ar": "مثبطات البروتياز + البنزوديازيبينات: مثبطات البروتياز ترفع بقوة مستويات البنزوديازيبينات - خطر تهدئة مطولة وتثبيط التنفس. الميدازولام والتريازولام ممنوعان."
+ },
+ {
+  "drug_a": "ProteaseInhibitor",
+  "drug_b": "Rifamycin",
+  "severity": "severe",
+  "message_en": "ProteaseInhibitor + Rifamycin: rifampicin markedly lowers protease inhibitor levels - loss of antiviral effect and resistance risk. Avoid the combination.",
+  "message_ar": "مثبطات البروتياز + الريفاميسين: الريفامبيسين يخفض بشكل ملحوظ مستويات مثبطات البروتياز - فقدان التأثير المضاد للفيروسات وخطر المقاومة. تجنب الجمع بينهما."
+ },
+ {
+  "drug_a": "Phenylephrine",
+  "drug_b": "MAOI",
+  "severity": "severe",
+  "message_en": "Phenylephrine + MAOI: sympathomimetic + MAOI - hypertensive crisis risk. Avoid the combination.",
+  "message_ar": "فينيليفرين + مثبطات أكسيداز أحادي الأمين: محاكي الودي مع مثبط أكسيداز أحادي الأمين - خطر أزمة ارتفاع ضغط. تجنب الجمع بينهما."
+ },
+ {
+  "drug_a": "Bupropion",
+  "drug_b": "MAOI",
+  "severity": "severe",
+  "message_en": "Bupropion + MAOI: bupropion with MAOIs risks hypertensive crisis and seizures - combination contraindicated; allow a 14-day washout.",
+  "message_ar": "بوبروبيون + مثبطات أكسيداز أحادي الأمين: البوبروبيون مع مثبطات أكسيداز أحادي الأمين يخاطر بأزمة ارتفاع ضغط ونوبات - الجمع ممنوع؛ اترك فترة غسل 14 يوماً."
+ },
+ {
+  "drug_a": "Fusidic Acid",
+  "drug_b": "Statin",
+  "severity": "severe",
+  "message_en": "Fusidic Acid + Statin: systemic fusidic acid with a statin - rhabdomyolysis risk. Stop the statin during fusidic acid treatment.",
+  "message_ar": "حمض الفوسيديك + الستاتينات: حمض الفوسيديك الجهازي مع الستاتين - خطر انحلال الربيدات. أوقف الستاتين أثناء العلاج بحمض الفوسيديك."
  }
 ]

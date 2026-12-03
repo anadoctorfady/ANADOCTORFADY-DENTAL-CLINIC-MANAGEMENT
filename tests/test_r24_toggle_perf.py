@@ -181,7 +181,8 @@ def test_finance_deferred_load_respects_gate():
         except tk.TclError:
             return
         try:
-            add_expense("2026-11-01", "Rent", "deferred check", 500)
+            # R62: dated today (was 2026-11-01) — the Finance tab defaults to the current month, so on the 1st a November expense fell outside the range and the card read 0.00.
+            add_expense(time.strftime("%Y-%m-%d"), "Rent", "deferred check", 500)
             stub = SimpleNamespace(lang="en", current_user="fady",
                                    current_role="admin", current_patient=None,
                                    finance_gate=None)

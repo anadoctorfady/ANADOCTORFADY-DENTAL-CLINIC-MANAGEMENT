@@ -1,16 +1,14 @@
-"""Firebase telemetry: same 5 fields (country added round 38,
-owner-directed; sent_at added in the round-60 fix), PUT to
-/installs/<id>.json every hour (round 40), silent on offline/
-denied, server POST untouched, no hardcoded URL. All network
-calls are mocked — the real Firebase is never touched."""
+"""Firebase telemetry: same 7 fields (country R38, sent_at R60 fix, city + first_seen R63), PUT
+to /installs/<id>.json every hour, silent on offline/denied, server POST
+untouched. R61: the owner's URL is the seeded DEFAULT (telemetry.py only).
+All network calls are mocked — the real Firebase is never touched."""
 import json, time, urllib.error
 from pathlib import Path
 from unittest.mock import patch
 from src.models import telemetry as T
 from src.models.database import get_connection, set_setting
 ROOT = Path(__file__).resolve().parent.parent
-# Dummy Firebase root (NOT the owner's real project): tests only prove
-# the shape of the request, never a real write.
+# Dummy Firebase root (NOT the owner's real project): shape only, never a real write.
 FAKE_FB = "https://example.firebaseio.com"
 # Fragments of the owner's real Firebase URL: must not appear in src/.
 FORBIDDEN = ("firebaseio.com", "anadoctorfady-default-rtdb")
@@ -23,46 +21,40 @@ def _clear(key):
     c.commit(); c.close()
 def _reset():
     for k in ("telemetry_url", "firebase_url", "telemetry_last_sent", "telemetry_last_sent_firebase",
-              "telemetry_last_denied", "telemetry_last_denied_firebase"): _clear(k)
+              "telemetry_last_denied", "telemetry_last_denied_firebase", "telemetry_first_seen", "telemetry_stats_counted"): _clear(k)
     set_setting("telemetry_last_sent", "0")
     set_setting("telemetry_last_sent_firebase", "0")
 def _capture(calls):
     def fake(req, timeout=None): calls.append(req); return _Resp(200)
     return fake
 def _owner_rules():
-    """The exact Locked-mode rules JSON the owner pastes into the
-    Firebase console Rules tab (writes only under installs/<id>)."""
-    return {"rules": {
-        "installs": {"$install_id": {".write": True, ".read": False}},
-        ".read": False, ".write": False}}
-def test_firebase_url_empty_by_default():
-    _reset(); T.set_firebase_url("")
-    assert T.get_firebase_url() == ""
-    T.set_firebase_url("  " + FAKE_FB + "  ")
-    assert T.get_firebase_url() == FAKE_FB
-    T.set_firebase_url(""); assert T.get_firebase_url() == ""
-def test_firebase_payload_exactly_five_keys():
+    """The exact rules JSON the owner pastes into the Firebase console
+    Rules tab — read from the shipped file, so the test pins the file itself."""
+    return json.loads((ROOT / "firebase_rules_r63.json").read_text(encoding="utf-8"))
+def test_firebase_payload_exactly_seven_keys():
     # Round 38: was ..._three_keys; country is the 4th field now.
     # Round-60 fix: sent_at (UTC send time) is the 5th field.
-    with patch("src.models.geo_ip.country_from_ip", lambda: ""):
+    # Round 63: city (6th) + first_seen (7th) for Firebase-visible stats.
+    with patch("src.models.geo_ip.location_from_ip", lambda: ("", "")):
         p = T.build_payload()
-    assert set(p) == {"install_id", "app_version", "platform", "country", "sent_at"}
+    assert set(p) == {"install_id", "app_version", "platform", "country", "city", "first_seen", "sent_at"}
     assert p["platform"] == "windows" and "country" in p
     assert p["sent_at"].endswith("Z") and len(p["sent_at"]) == 20
 def test_firebase_put_shape():
     _reset(); T.set_firebase_url(FAKE_FB + "/")  # trailing slash: no double-up
     calls = []
     with patch("urllib.request.urlopen", _capture(calls)), \
-         patch("src.models.geo_ip.country_from_ip", lambda: ""):
+         patch("src.models.geo_ip.location_from_ip", lambda: ("", "")):
         assert T.maybe_send_firebase() is True
         body = json.loads(calls[0].data.decode())
         assert body["country"] == T.build_payload()["country"]
-    assert len(calls) == 1; req = calls[0]
+    # R63: main PUT + 5 stats PUTs (shape pinned in test_r63_firebase_stats).
+    assert len(calls) == 6; req = calls[0]
     iid = T.get_or_create_install_id()
     assert req.get_method() == "PUT"
     assert req.full_url == FAKE_FB + "/installs/" + iid + ".json"
     assert "//installs/" not in req.full_url
-    assert set(body) == {"install_id", "app_version", "platform", "country", "sent_at"}
+    assert set(body) == {"install_id", "app_version", "platform", "country", "city", "first_seen", "sent_at"}
     assert body["install_id"] == iid and body["app_version"] == T.APP_VERSION and body["sent_at"].endswith("Z")
     assert float(T._last_sent_ts("telemetry_last_sent_firebase")) > 0
     _reset()
@@ -102,9 +94,8 @@ def test_firebase_denied_distinguishable():
         assert T._last_sent_ts("telemetry_last_sent_firebase") == 0.0
     _reset()
 def test_firebase_denied_silent_stays_due():
-    """Denied (401/403): never raises, shows no UI, never updates the
-    Firebase last-sent timestamp — stays due, but the watcher backs
-    off for an hour instead of retrying a config error every 60s."""
+    """Denied (401/403): never raises, shows no UI, never updates the last-sent
+    timestamp — stays due, but the watcher backs off for an hour instead of retrying."""
     _reset(); T.set_firebase_url(FAKE_FB)
     src = (ROOT / "src" / "models" / "telemetry.py").read_text(encoding="utf-8")
     assert "tkinter" not in src and "messagebox" not in src  # no UI ever
@@ -130,23 +121,28 @@ def test_firebase_denied_backs_off_for_an_hour():
     assert W._any_pending() is True
     _reset()
 def test_firebase_rules_snippet_in_docs():
-    """The rules the owner pastes must match the implemented PUT:
-    write allowed under installs/$install_id, denied everywhere else."""
+    """The rules the owner pastes must match the implemented PUTs:
+    write allowed under installs/$install_id and under the stats
+    leaves only, denied everywhere else. R63: stats counters are
+    numbers, first_send write-only-if-absent, last_send a string."""
     rules = _owner_rules()["rules"]  # the pasted rules, checked below
     assert rules[".read"] is False and rules[".write"] is False
-    assert set(rules) == {"installs", ".read", ".write"}
+    assert set(rules) == {"installs", "stats", ".read", ".write"}
     node = rules["installs"]["$install_id"]
     assert node[".write"] is True and node[".read"] is False
-    def walk(d):  # every .read/.write in the tree; only one may be True
+    stats = rules["stats"]
+    assert stats[".read"] is False
+    assert stats["meta"]["first_send"][".write"] == "!data.exists()"
+    def walk(d):  # every .read/.write in the tree; only the leaves above may be True
         for k, v in d.items():
             if k in (".read", ".write"): yield v
             elif isinstance(v, dict): yield from walk(v)
-    assert [v for v in walk(rules) if v is True] == [True]
+    assert [v for v in walk(rules) if v is True] == [True] * 5
 def test_server_post_unchanged_when_firebase_empty():
     _reset(); T.set_url("https://stats.example.com/ping"); T.set_firebase_url("")
     calls = []
     with patch("urllib.request.urlopen", _capture(calls)), \
-         patch("src.models.geo_ip.country_from_ip", lambda: ""):
+         patch("src.models.geo_ip.location_from_ip", lambda: ("", "")):
         assert T.maybe_send() is True
     assert len(calls) == 1
     assert calls[0].get_method() == "POST"
@@ -176,10 +172,8 @@ def test_firebase_failure_does_not_block_server():
     assert T._last_sent_ts("telemetry_last_sent_firebase") == 0.0
     _reset()
 def test_payload_build_failure_never_raises():
-    """R40 hardening: build_payload() used to be called OUTSIDE the
-    try in _send_firebase, so a build error escaped into the daemon
-    thread and silently killed the Firebase leg on every launch.
-    Stubbed to raise: the leg must read "failed" / False instead."""
+    """R40 hardening: build_payload() used to be called OUTSIDE the try in
+    _send_firebase, so a build error killed the Firebase leg on every launch."""
     _reset(); T.set_firebase_url(FAKE_FB)
     def boom():
         raise RuntimeError("payload build exploded")
@@ -190,9 +184,15 @@ def test_payload_build_failure_never_raises():
     assert T._last_sent_ts("telemetry_last_sent_firebase") == 0.0
     _reset()
 def test_no_hardcoded_firebase_url_in_source():
+    # R61: the seeded DEFAULT_FB_URL line in telemetry.py is the ONE
+    # allowed occurrence (owner order 2026-11-30); the fragments stay
+    # forbidden everywhere else in src/.
+    hits = []
     for p in (ROOT / "src").rglob("*.py"):
-        text = p.read_text(encoding="utf-8")
-        for frag in FORBIDDEN: assert frag not in text, f"{frag} hardcoded in {p}"
+        for i, ln in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            if any(f in ln for f in FORBIDDEN) and "DEFAULT_FB_URL" not in ln:
+                hits.append(f"{p}:{i}")
+    assert hits == [], hits
 def test_no_secrets_in_telemetry_source():
     text = (ROOT / "src" / "models" / "telemetry.py").read_text(encoding="utf-8")
     for frag in ("api_key", "apikey", "service_account", "serviceAccount",

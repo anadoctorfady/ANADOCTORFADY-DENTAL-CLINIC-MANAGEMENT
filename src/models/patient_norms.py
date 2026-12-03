@@ -20,6 +20,9 @@ patient file is opened. refresh_norms() recomputes one row.
 This module must NOT import patients.py (no circularity).
 """
 
+import sqlite3
+
+
 def norm_name(s):
     """Name key for duplicate matching: strip + casefold."""
     return (s or "").strip().casefold()
@@ -144,7 +147,12 @@ def ensure_patient_norms(conn):
     cols = _columns(cur, "patients")
     for col in NORM_COLUMNS:
         if col not in cols:
-            cur.execute(f"ALTER TABLE patients ADD COLUMN {col} TEXT")
+            try:
+                cur.execute(f"ALTER TABLE patients ADD COLUMN {col} TEXT")
+            except sqlite3.OperationalError:
+                pass  # R62: concurrent init_db on a fresh DB — another
+                # thread already added the column (race proven by repro
+                # 6/6); the column is present either way.
     cur.execute("CREATE INDEX IF NOT EXISTS idx_pat_norm_full"
                 " ON patients(norm_full)")
     cur.execute("CREATE INDEX IF NOT EXISTS idx_pat_norm_names"

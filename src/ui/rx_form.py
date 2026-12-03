@@ -25,7 +25,7 @@ import tkinter as tk
 from src.config.strings import t
 from src.config.theme import current, RADIUS_FIELD
 from src.utils.medications import (categories, display, generic_for,
-    list_by_category, strength_for)
+    list_by_category, medication_for, strength_for)
 from src.ui.searchable_picker import SearchablePicker  # R26: popup picker (was SearchableCombobox, whose typed filter never opened)
 from src.ui.category_picker import CategoryPicker
 from src.ui.rounded import rounded_button
@@ -58,8 +58,11 @@ def fill_dose(tab):
     Ceftriaxone -> "1 g", Tobramycin -> "0.3%"). The entry stays
     fully editable afterwards -- this only sets the starting value.
     A drug with NO stored strength leaves the entry exactly as the
-    user left it (a typed dose is never cleared)."""
-    strength = strength_for(generic_for(tab.drug_var.get()))
+    user left it (a typed dose is never cleared). R63: the exact
+    record is resolved (medication_for), so a multi-strength generic
+    fills the PICKED strength, not the first one in the file."""
+    med = medication_for(tab.drug_var.get())
+    strength = str(med.get("strength", "")).strip() if med else strength_for(generic_for(tab.drug_var.get()))
     dose = getattr(tab, "e_dose", None)
     if strength and dose is not None:
         dose.delete(0, tk.END)
@@ -133,11 +136,13 @@ def build_rx_form(tab):
     _label(row, "rx.instructions", lang, th).pack(side="left", padx=3)
     tab.e_inst = RoundedEntry(row, width=28)
     tab.e_inst.pack(side="left", fill="x", expand=True, padx=3)
-    # Row 4: add buttons.
+    # Row 4: add buttons. R63 A: the Add button is kept on the tab so
+    # the edit flow can relabel it "Update Drug" while a line is open.
     row = tk.Frame(frm, bg=th["bg"]); row.pack(fill="x", pady=2)
-    rounded_button(row, text=t("rx.add_drug", lang), bg=th["accent"],
+    tab.add_item_btn = rounded_button(row, text=t("rx.add_drug", lang), bg=th["accent"],
                    fg="white", relief="flat",
-                   command=tab.add_item).pack(side="left", padx=3)
+                   command=tab.add_item)
+    tab.add_item_btn.pack(side="left", padx=3)
     tab.add_drug_btn = rounded_button(
         row, text=t("rx.add_new_drug", lang), bg="#7A3F16", fg="white",
         relief="flat", command=tab.open_add_drug)

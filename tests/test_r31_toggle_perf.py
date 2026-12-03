@@ -109,10 +109,14 @@ def test_both_toggles_fast_and_correct_with_patient_open():
 
 
 def test_finance_gate_still_locked_after_toggle_then_unlocks():
+    from datetime import date
     from src.models.finance import add_expense
     with isolated_db():
         _seed_200()
-        add_expense("2026-11-01", "Rent", "r31 gate check", 500)
+        # R62: dated today (was hardcoded 2026-11-01). The Finance tab
+        # defaults to the current month; on the 1st the November expense
+        # fell outside the range and the card read 0.00 — a test bug.
+        add_expense(date.today().isoformat(), "Rent", "r31 gate check", 500)
         app = _build_app()
         try:
             app._toggle_lang(); app.update()  # rebuild incl. Finance tab

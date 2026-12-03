@@ -4,7 +4,8 @@ Pins the 14 corrections from the independent pre-build audit
 (~/workspace/med_audit_r49/REPORT.md section 6) as loaded through
 the app's own medication loading path (src.utils.medications --
 seed medications.json merged with user_medications.json, seed
-wins by generic_en), plus a staged-install check: on an EXISTING
+wins by (generic, brand, form, strength); a brand-less user entry
+whose generic is already seeded is dropped, R63), plus a staged-install check: on an EXISTING
 install whose user file still shadows the fixed names with the
 old (wrong) values, the corrected seed values must win and a
 genuine user-added drug must survive (the round-49 delivery
@@ -18,7 +19,7 @@ from src.utils.medications import (display_for, get_medication,
                                    list_medications, strength_for)
 
 DATA = Path(__file__).resolve().parent.parent / "src" / "data"
-TOTAL = 463
+TOTAL = 781  # R63: was 729 (729 + 26 singles + 26 combos)
 # name -> (field, old wrong value, corrected value) -- audit F1..F14
 FIXES = {
     "Diclofenac + Misoprostol": ("strength", "50/200 mg", "50 mg/200 mcg"),
@@ -104,8 +105,12 @@ def test_staged_install_corrected_seed_wins():
             assert m["class"] != "StaleShadow", name
         assert get_medication("R50USERDRUG") is not None  # user drug survives
         meds = list_medications()
-        names = [m["generic_en"].lower() for m in meds]
-        assert len(names) == len(set(names)), "duplicate generic_en"
+        # R63: generic_en is no longer unique (several strengths of one
+        # generic+brand); the invariant is no duplicate 4-tuple.
+        keys = [(m["generic_en"].lower(), str(m.get("brand_en", "")).lower(),
+                 str(m.get("form", "")).lower(), str(m.get("strength", "")).lower())
+                for m in meds]
+        assert len(keys) == len(set(keys)), "duplicate (generic, brand, form, strength)"
         assert len(meds) == TOTAL + 1, len(meds)  # shadows add nothing
     finally:
         if backup is None:

@@ -27,6 +27,7 @@ def test_watcher_sends_immediately_on_reconnection():
     (hourly cap bypassed for reconnection only)."""
     _reset_watcher()
     T.set_url("https://stats.example.com/ping")
+    T.set_firebase_url("")  # R61: Firebase has a seeded default now; clear it to test the server leg alone
     set_setting("telemetry_last_sent", str(time.time() - 600))
     probes = iter([False, False, True])
     calls = []
@@ -78,6 +79,7 @@ def test_watcher_hourly_cap_holds_when_continuously_online():
     the probe alone never triggers a send."""
     _reset_watcher()
     T.set_url("https://stats.example.com/ping")
+    T.set_firebase_url("")  # R61: Firebase has a seeded default now; clear it to test the server leg alone
     set_setting("telemetry_last_sent", str(time.time()))
     calls = []
     sleeps = []

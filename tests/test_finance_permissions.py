@@ -1,7 +1,7 @@
 """Finance permissions (owner rules, 2026-11-07): admin full, doctor
 own-income only, nurse no finance view - but the nurse MAY record
 payments, credited to the TREATING doctor, never to who typed it."""
-from datetime import date, timedelta
+from datetime import date
 from src.models.database import init_db, get_connection, save_financial
 from src.models.finance import doctor_income, net_income
 from src.models.permissions import finance_scope, can_add_payment
@@ -83,11 +83,14 @@ def test_null_doctor_old_record_admin_only():
 
 
 def test_doctor_income_day_month_period():
+    # R62: fixed anchor dates (was date.today()). On the 1st of a month
+    # first == today, so the day bucket held 10000 + 20000 and the
+    # 10000.0 assertion failed every 1st — a test bug, not app code.
     fid = _setup()
     try:
-        today = date.today()
-        first = today.replace(day=1)
-        last_month = (first - timedelta(days=1)).isoformat()
+        today = date(2026, 6, 15)
+        first = date(2026, 6, 1)
+        last_month = date(2026, 5, 31).isoformat()
         save_financial(fid, "11", 10000, 10000, today.isoformat(), doctor="doc_x", entered_by="doc_x")
         save_financial(fid, "12", 20000, 20000, first.isoformat(), doctor="doc_x", entered_by="doc_x")
         save_financial(fid, "13", 99999, 99999, last_month, doctor="doc_x", entered_by="doc_x")

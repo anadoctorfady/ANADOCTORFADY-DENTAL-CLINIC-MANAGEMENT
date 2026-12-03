@@ -18,16 +18,21 @@ def _meds():
     return json.loads((DATA / "medications.json").read_text(encoding="utf-8"))
 
 
-def test_file_parses_and_count_is_463():  # R49: 315 + 40 singles + 108 combos = 463
+def test_file_parses_and_count_is_781():  # R63: 729 + 26 singles + 26 combos = 781
     meds = _meds()
     assert isinstance(meds, list)
-    assert len(meds) == 463, len(meds)  # R49 count pin (was 315)
+    assert len(meds) == 781, len(meds)  # R63 count pin (was 729 in R61)
 
 
 def test_no_duplicate_generic_en():
-    names = [m["generic_en"] for m in _meds()]
-    assert len(names) == len(set(names)), (
-        [n for n in set(names) if names.count(n) > 1])
+    # R63: generic_en is no longer unique (several strengths of one
+    # generic+brand, several brands of one generic+strength); the
+    # invariant is no duplicate (generic, brand, form, strength).
+    keys = [(m["generic_en"].lower(), str(m.get("brand_en", "")).lower(),
+             str(m.get("form", "")).lower(), str(m.get("strength", "")).lower())
+            for m in _meds()]
+    assert len(keys) == len(set(keys)), (
+        [k for k in set(keys) if keys.count(k) > 1])
 
 
 def test_every_entry_has_category_and_class():
@@ -48,10 +53,14 @@ def test_r21_pde5_inhibitors_moved_to_urology():
     assert by_name["Tadalafil"]["class"] == "PDE5"
     # Bucket sizes pin the move (37 - 2 and 5 + 2). R49: the
     # Cardiovascular bucket grew to 68 with the antihypertensive
-    # fixed-dose combinations and new cardiovascular singles.
+    # fixed-dose combinations and new cardiovascular singles. R61:
+    # 101 (more antihypertensive/diuretic combos + singles) and
+    # Urology 18 (new urology combos incl. Tamsulosin + Dutasteride).
+    # R63: 114 (3 Bisoprolol singles + 2 Telmisartan singles + 8
+    # antihypertensive combos); Urology unchanged at 18.
     cats = [m["category"] for m in _meds()]
-    assert cats.count("Cardiovascular") == 68
-    assert cats.count("Urology") == 7
+    assert cats.count("Cardiovascular") == 114
+    assert cats.count("Urology") == 18
 
 
 def test_pde5_interaction_class_still_defined():

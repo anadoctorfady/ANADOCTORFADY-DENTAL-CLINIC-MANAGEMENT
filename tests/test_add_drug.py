@@ -48,8 +48,20 @@ def test_add_drug_persists_and_is_searchable():
 def test_add_drug_validation():
     ok, _msg = add_user_medication({"generic_en": "  "})
     assert ok is False
-    ok, _msg = add_user_medication({"generic_en": "Amoxicillin", "brand_en": "X"})
-    assert ok is False  # seed drug already exists - duplicate refused
+    # R63 B9 (owner: add by brand even when the composition exists):
+    # a NEW brand of an existing generic is now allowed...
+    ok, _msg = add_user_medication({"generic_en": "Amoxicillin", "brand_en": "X63"})
+    assert ok is True
+    try:
+        # ...but the exact (generic, brand) pair and a brand-less
+        # duplicate of an existing generic are still refused.
+        ok, _msg = add_user_medication({"generic_en": "Amoxicillin", "brand_en": "Amoxil"})
+        assert ok is False
+        ok, _msg = add_user_medication({"generic_en": "Amoxicillin", "brand_en": ""})
+        assert ok is False
+    finally:
+        remove_user_medication("Amoxicillin", brand="X63")
+        medications._CACHE = None
     ok, _msg = add_user_medication({"generic_en": "X"})
     assert ok is False  # too short
 

@@ -37,7 +37,7 @@ check("no_empty_strength_anywhere",
       all(str(m.get("strength", "")).strip() for m in meds),
       str([m["generic_en"] for m in meds
            if not str(m.get("strength", "")).strip()][:5]))
-check("combos_all_have_form_and_strength", len(combos) == 110 and all(
+check("combos_all_have_form_and_strength", len(combos) == 315 and all(  # R63: 289 -> 315 (26 new combos)
     str(m.get("form", "")).strip() and str(m.get("strength", "")).strip()
     for m in combos))
 check("combo_strength_style_two_part",

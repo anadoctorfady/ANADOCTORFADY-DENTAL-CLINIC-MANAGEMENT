@@ -20,18 +20,21 @@ def _data():
                        .read_text(encoding="utf-8"))
     return meds, pairs
 
-def _expand(token, by_class, by_cat, names):
+def _expand(token, by_class, by_cat, names, by_comp=None):
     if token in CLASSES:
         return list(CLASSES[token])
     out = []
     if token in by_class: out += by_class[token]
     if token in by_cat: out += by_cat[token]
     if token in names: out.append(token)
+    # R61: a named pair side also covers combos containing that
+    # ingredient, mirroring the engine's _matches fix.
+    if by_comp and token in by_comp: out += by_comp[token]
     return out
 
 def test_pair_count_and_format():
     _meds, pairs = _data()
-    assert len(pairs) == 168, len(pairs)  # deliberate pin (R28)
+    assert len(pairs) == 174, len(pairs)  # deliberate pin (R28); R61: +6 (3 protease-inhibitor, Phenylephrine-MAOI, Bupropion-MAOI, Fusidic Acid-Statin)
     for p in pairs:
         assert set(p) == {"drug_a", "drug_b", "severity",
                           "message_en", "message_ar"}, p
@@ -100,19 +103,43 @@ REVIEWED_NO_PAIR = {
     # antiparkinson partners, caffeine, sacubitril) -- reviewed,
     # no significant pairs at this aid's scope.
     "Antimalarial", "Antiparkinson", "Stimulant", "Neprilysin",
+    # Round 61: 5-HT3/NK1 antiemetics (no class-level pair at this
+    # aid's scope) and Lincosamide (only non-participating drug is
+    # the topical Clindamycin + Benzoyl Peroxide; systemic
+    # clindamycin participates via the Antibiotic-category pair).
+    "Antiemetic", "Lincosamide",
 }
+
+def test_r61_new_pairs_fire():
+    """Round 61: the 6 pairs added for the new drug classes fire through
+    the real engine, at the pinned severity, for singles and combos."""
+    cases = [
+        ("Atazanavir", "Simvastatin", "moderate"),
+        ("Lopinavir + Ritonavir", "Atorvastatin", "moderate"),
+        ("Darunavir + Cobicistat", "Diazepam", "severe"),
+        ("Atazanavir", "Rifampicin", "severe"),
+        ("Phenylephrine", "Phenelzine", "severe"),
+        ("Bupropion", "Phenelzine", "severe"),
+        ("Bupropion + Naltrexone", "Phenelzine", "severe"),
+        ("Fusidic Acid", "Simvastatin", "severe"),
+    ]
+    for new_drug, partner, sev in cases:
+        a = check_interactions(new_drug, [partner], [], [])
+        assert a and a[0]["severity"] == sev, (new_drug, partner, a)
 
 def test_participation_coverage():
     meds, pairs = _data()
-    by_class, by_cat, names = {}, {}, set()
+    by_class, by_cat, names, by_comp = {}, {}, set(), {}
     for m in meds:
         by_class.setdefault(m["class"], []).append(m["generic_en"])
         by_cat.setdefault(m["category"], []).append(m["generic_en"])
         names.add(m["generic_en"])
+        for comp in m.get("components") or []:
+            by_comp.setdefault(comp, []).append(m["generic_en"])
     covered = set()
     for p in pairs:
-        for a in _expand(p["drug_a"], by_class, by_cat, names):
-            for b in _expand(p["drug_b"], by_class, by_cat, names):
+        for a in _expand(p["drug_a"], by_class, by_cat, names, by_comp):
+            for b in _expand(p["drug_b"], by_class, by_cat, names, by_comp):
                 if a != b:
                     covered.add(frozenset((a, b)))
     participating = set()

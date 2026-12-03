@@ -73,6 +73,10 @@ def _matches(entry_side, drug):
         return True
     if _norm(drug) in [_norm(x) for x in _expand(entry_side)]:
         return True
+    # R61: a named side also matches a combo containing that ingredient
+    # (e.g. "Bupropion + Naltrexone" matches side "Bupropion").
+    if _norm(entry_side) in _comp_map(drug):
+        return True
     # drug's class matches the entry side (e.g. Clarithromycin is a Macrolide)
     return _norm(entry_side) in [_norm(c) for c in _classes_of(drug)]
 # --- Round 29: allergy matching (relation-based; see _allergy_relation).

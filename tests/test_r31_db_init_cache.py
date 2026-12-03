@@ -143,7 +143,13 @@ def test_users_update_guard_restores_admin_only_when_wrong():
         init_db()
         conn = get_connection()
         conn.execute("UPDATE users SET role='doctor' WHERE username='fady'")
-        conn.commit(); conn.close()  # external write: fingerprint changes
+        conn.commit(); conn.close()
+        # R62: the write sits in the WAL until a checkpoint lands it in the .db file (the memo keys on the .db fingerprint); with another connection open the close() checkpoint is skipped, so force one and wait until the fingerprint actually moves.
+        _fp = DBmod._settings_fp()
+        for _ in range(50):
+            _c = get_connection(); _c.execute("PRAGMA wal_checkpoint(TRUNCATE)"); _c.close()
+            if DBmod._settings_fp() != _fp: break
+            time.sleep(0.05)
         init_db()  # full re-init must restore the admin role
         assert _admin_role() == "admin"
         # ...and the memo re-arms: the next call is a no-op again.

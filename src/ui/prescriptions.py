@@ -7,16 +7,16 @@ from src.config.strings import t
 from src.config.theme import current, tree_style
 from src.models.database import get_connection
 from src.models.interactions import (check_interactions, parse_list,
-    SEVERITY_COLORS, DISCLAIMER_EN, DISCLAIMER_AR)
+    DISCLAIMER_EN, DISCLAIMER_AR)
 from src.models.drug_diseases import check_drug_diseases  # R28: drug-disease dimension
 from src.models.prescriptions import (save_prescription, list_prescriptions,
     get_prescription_items, get_prescription)
 from src.utils.medications import (list_medications, display, generic_for,
-    get_medication, list_by_category, categories)
+    medication_for, list_by_category, categories)
 from src.ui.add_drug import open_add_drug_dialog  # R26 audit: the SearchableCombobox import here was dead -- the drug control is built in rx_form.py (now a SearchablePicker)
 from src.config.strings_r16_rx import rx16_t; from src.ui.rx_print import print_rx_preview, refresh_panels_after_save
-from src.config.strings_r30_drug import r30_t; from src.utils.drug_classes import is_unclassified_user_drug
-from src.ui import rx_form as _form
+from src.utils.drug_classes import is_unclassified_user_drug
+from src.ui import rx_form as _form, rx_items as _rxitems
 from src.ui.rounded import rounded_button
 from src.ui.rounded_frame import RoundedFrame
 from src.ui.rounded_widgets import RoundedEntry; from src.ui.rounded_lists import RoundedCombobox, rounded_tree; from src.ui.zebra import zebra_tree
@@ -27,7 +27,7 @@ class PrescriptionsTab(tk.Frame):
         # wraps labels + shrinks trees to fit (_apply_narrow).
         self.narrow = bool(kw.pop("narrow", False))
         th = current(); super().__init__(parent, bg=th["bg"], **kw)
-        self.app = app; self.lang = getattr(app, "lang", "en"); self.items = []; self.alerts = []; self.has_severe = False
+        self.app = app; self.lang = getattr(app, "lang", "en"); self.items = []; self.alerts = []; self.has_severe = False; self._edit_idx = None
         top = RoundedFrame(self, bg=th["panel"], border=th["border"]); top.pack(fill="x", padx=8, pady=6); top = top.inner
         tk.Label(top, text=t("rx.title", self.lang), bg=th["panel"],
                  fg=th["accent"], font=("Segoe UI", 11, "bold")).pack(anchor="w", padx=8, pady=4)
@@ -53,6 +53,7 @@ class PrescriptionsTab(tk.Frame):
         for c, key in [("drug", "rx.drug"), ("dose", "rx.dose"), ("freq", "rx.frequency"),
                      ("days", "rx.days"), ("inst", "rx.instructions")]:
             self.tree.heading(c, text=t(key, self.lang))
+        _rxitems.build_item_bar(self)  # R63 A: Edit / Delete buttons under the items tree
         bar = tk.Frame(self, bg=th["bg"]); bar.pack(fill="x", padx=8, pady=4)
         self.e_notes = RoundedEntry(bar, width=28); self.e_notes.insert(0, "")
         tk.Label(bar, text=t("rx.notes", self.lang), bg=th["bg"], fg=th["text"]).pack(side="left")
@@ -115,11 +116,12 @@ class PrescriptionsTab(tk.Frame):
         self.drug_var.set("")
     def on_drug(self, _e=None):
         self._check(generic_for(self.drug_var.get())); _form.fill_dose(self)  # R23: Dose <- stored strength
-    def _check(self, generic):
+    def _check(self, generic, prescribed=None):
         if not generic:
             return
         meds, allergies = self._meds_allergies()
-        prescribed = [i["generic"] for i in self.items]
+        if prescribed is None:
+            prescribed = [i["generic"] for i in self.items]
         self.alerts = check_interactions(generic, meds, allergies, prescribed)
         # R28: third dimension -- the drug vs the patient's DISEASES
         # (new drug_diseases layer), merged + re-sorted by severity;
@@ -127,38 +129,36 @@ class PrescriptionsTab(tk.Frame):
         self.alerts += check_drug_diseases(generic, self._patient().get("diseases", ""))
         _ord = {"severe": 0, "moderate": 1, "mild": 2}
         self.alerts.sort(key=lambda a: _ord.get(a["severity"], 9))
-        self.has_severe = any(a["severity"] == "severe" for a in self.alerts)
-        if not self.alerts:
-            unc = is_unclassified_user_drug(generic)  # R30 3c: an unclassified user drug gets NO green all-clear -- its class-keyed checks never ran
-            self.alert_box.config(text=r30_t("rx.unclassified_info", self.lang) if unc else t("rx.no_interaction", self.lang), fg="#D97706" if unc else "#059669", bg=current()["bg"])
-            self.ack.pack_forget(); return
-        lang = self.app.lang
-        lines = []
-        for a in self.alerts:
-            fg, bg = SEVERITY_COLORS[a["severity"]]
-            lines.append(f"[{a['severity'].upper()}] "
-                         f"{a['message_ar'] if lang == 'ar' else a['message_en']}")
-        self.alert_box.config(text="\n".join(lines), fg=SEVERITY_COLORS[self.alerts[0]["severity"]][0])
-        if self.has_severe:
-            self.ack.pack(fill="x", padx=10)
-        else:
-            self.ack.pack_forget()
+        _rxitems.show_alerts(self, self.alerts,
+                             unclassified=is_unclassified_user_drug(generic))
     def add_item(self):
-        generic = generic_for(self.drug_var.get())
+        _med = medication_for(self.drug_var.get())  # R63: brand-aware -- a "(Brand)" in the display picks that brand's record, not the first same-generic one
+        generic = _med["generic_en"] if _med else generic_for(self.drug_var.get())
         if not generic:
             messagebox.showerror(t("rx.error", self.lang), t("rx.select_drug", self.lang)); return
-        self._check(generic)
+        edit_idx = getattr(self, "_edit_idx", None)
+        prescribed = [i["generic"] for j, i in enumerate(self.items) if j != edit_idx] if edit_idx is not None else None
+        self._check(generic, prescribed)
         if self.has_severe:
             messagebox.showwarning(t("rx.severe_title", self.lang),
                 t("rx.severe_msg", self.lang))
-        _med = get_medication(generic)  # R24: stored brand = canonical brand_en by lookup (AR display has no "(Brand)" to parse)
         item = {"generic": generic, "brand": str(_med.get("brand_en", "") or "") if _med else "",
                 "dose": self.e_dose.get().strip(), "frequency": self.freq_var.get(),
                 "duration_days": self.e_dur.get().strip(),
                 "instructions": self.e_inst.get().strip()}
-        self.items.append(item)
-        self.tree.insert("", "end", values=(generic, item["dose"], item["frequency"],
-                                            item["duration_days"], item["instructions"]))
+        if edit_idx is not None and self.items[edit_idx]["generic"] == generic:
+            item["brand"] = self.items[edit_idx]["brand"]  # R63: AR display shows no brand -- keep the line's brand when the drug itself is unchanged
+        if edit_idx is not None:
+            self.items[edit_idx] = item
+            iid = self.tree.get_children()[edit_idx]
+            self.tree.item(iid, values=(generic, item["dose"], item["frequency"],
+                                        item["duration_days"], item["instructions"]))
+            self._edit_idx = None
+            self.add_item_btn.config(text=t("rx.add_drug", self.lang))
+        else:
+            self.items.append(item)
+            self.tree.insert("", "end", values=(generic, item["dose"], item["frequency"],
+                                                item["duration_days"], item["instructions"]))
         zebra_tree(self.tree)  # R21 item 6: composed-items list stripes too
         self.drug_var.set(""); self.e_inst.delete(0, tk.END)
     def save(self):
@@ -173,7 +173,7 @@ class PrescriptionsTab(tk.Frame):
         pid = save_prescription(self._patient()["file_number"], self.items,
             self.e_notes.get().strip(), self.app.current_user,
             [a for a in self.alerts])
-        self.items = []; self.alerts = []; self.has_severe = False
+        self.items = []; self.alerts = []; self.has_severe = False; _rxitems.reset_edit_state(self)
         for i in self.tree.get_children():
             self.tree.delete(i)
         self.ack_var.set(False); self.ack.pack_forget()

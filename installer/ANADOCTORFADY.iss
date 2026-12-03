@@ -25,7 +25,7 @@
 ; Windows-only. Validate on Windows with ISCC.exe (see build_installer.bat).
 
 #define MyAppName "ANADOCTORFADY"
-#define MyAppVersion "2.2"
+#define MyAppVersion "2.2.1"
 #define MyAppPublisher "Fady Abdulkafy Dadoush"
 #define MyAppExeName "ANADOCTORFADY.exe"
 

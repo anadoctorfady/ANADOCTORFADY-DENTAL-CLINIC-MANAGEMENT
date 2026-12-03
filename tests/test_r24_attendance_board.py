@@ -144,8 +144,8 @@ def test_calendar_day_status_and_tint():
         neutral, normal = plain[0], plain[1]  # neutral gets selected; normal stays plain
         tab.cal.select(neutral); root.update()  # render d0's month, d0 unselected
         weeks = month_weeks(tab.cal.year, tab.cal.month)
-        btn = {weeks[r][c]: tab.cal._day_btns[(r, c)]
-               for r in range(6) for c in range(7) if weeks[r][c]}
+        # R63: iterate the weeks the month actually has -- Dec 2026 has 5, not 6 (first-of-month class, cf. R62).
+        btn = {weeks[r][c]: tab.cal._day_btns[(r, c)] for r in range(len(weeks)) for c in range(7) if weeks[r][c]}
         tints = DAY_TINTS[is_dark()]
         for state in ("absent", "late", "attended"):
             d = days[state]

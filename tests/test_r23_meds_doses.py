@@ -21,14 +21,24 @@ DATA = Path(__file__).resolve().parent.parent / "src" / "data"
 # 150/75/400/275 mg), per-component units (50 mg/200 mcg,
 # 600 mg/400 IU), and " + "-joined concentrations
 # (100 IU/ml + 33 mcg/ml) -- so the pattern accepts those too.
+# R61: the new dosage forms add spelled-out denominators
+# ("per spray/ring/day/ml/g/5 ml/10 ml", patches, nasal sprays,
+# vaginal rings, drops/creams per ml or per g, syrups per 5/10 ml),
+# slash denominators /g and /day, and a supplementary parenthetical
+# (NuvaRing "2.7/11.7 mg per ring (0.015/0.12 mg/day)").
 _NUM = r"[0-9][0-9,]*(\.[0-9]+)?"
 _UNIT = r"(mg|mcg|g|IU|%)"
-_DEN = r"(/(ml|5 ml|0\.5 ml|dose|h))?"
+_DEN = r"(/(ml|5 ml|0\.5 ml|dose|h|g|day))?"
+# R63: the two B1+B6+B12 injections state their ampoule volume
+# ("100 mg/100 mg/1000 mcg per 3 ml ampoule"), so the pattern also
+# accepts "per N ml ampoule".
+_PER = r"( per ((5 ml|10 ml|ml|g|day|spray|ring)|[0-9]+ ml ampoule))?"
+_PAREN = r"( \([^)]*\))?"
 _DOSE = _NUM + r"\s*" + _UNIT + _DEN
 STRENGTH_RE = re.compile(
     r"^(" + _DOSE + r"|" + _NUM + r"(/" + _NUM + r")+\s*" + _UNIT + _DEN
     + r"|" + _DOSE + r"(/" + _DOSE + r")+"
-    + r"|" + _DOSE + r"( \+ " + _DOSE + r")+)$")
+    + r"|" + _DOSE + r"( \+ " + _DOSE + r")+)" + _PER + _PAREN + r"$")
 EXPECTED_STRENGTH = {
     "Cefixime": "400 mg", "Cefpodoxime": "200 mg", "Ceftriaxone": "1 g", "Cefazolin": "1 g",
     "Cefdinir": "300 mg", "Meropenem": "1 g", "Imipenem": "500 mg", "Ertapenem": "1 g",
@@ -118,11 +128,17 @@ def _meds():
     return json.loads((DATA / "medications.json").read_text(encoding="utf-8"))
 
 def _by_name():
-    return {m["generic_en"]: m for m in _meds()}
+    # R63: several generics now have multiple strengths (Bisoprolol
+    # 1.25/2.5/5/10 mg, Vitamin D3 1000..10000 IU); the map pins the
+    # ORIGINAL (first) record, so keep the first, not the last.
+    out = {}
+    for m in _meds():
+        out.setdefault(m["generic_en"], m)
+    return out
 
-def test_count_still_463_and_no_empty_strength():  # R49: 315 + 40 singles + 108 combos
+def test_count_still_781_and_no_empty_strength():  # R63: 729 + 26 singles + 26 combos = 781
     meds = _meds()
-    assert len(meds) == 463, len(meds)  # R49 count pin (was 315)
+    assert len(meds) == 781, len(meds)  # R63 count pin (was 729 in R61)
     assert all(m["strength"].strip() for m in meds), (
         [m["generic_en"] for m in meds if not m["strength"].strip()])
 

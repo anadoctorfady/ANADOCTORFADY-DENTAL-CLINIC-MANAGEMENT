@@ -7,7 +7,9 @@ request IP). Round 38 adds `country` as the 4th field, derived on
 this machine with NO network calls: Windows GeoID -> locale ->
 timezone map -> "unknown". Round-60 fix: the country comes from the
 IP first (geo_ip), falling back to the on-device derivation, and
-`sent_at` (UTC send time) is the 5th field. Every source is stubbed
+`sent_at` (UTC send time) is the 5th field. Round 63: `city` (6th,
+from the IP) + `first_seen` (7th, first successful send) — the
+payload is 7 fields now. Every source is stubbed
 here so the tests are environment-independent."""
 import json
 from unittest.mock import patch
@@ -87,10 +89,11 @@ def test_payload_carries_country():
     with patch.object(G, "_country_from_windows", lambda: "SY"), \
          patch.object(G, "_country_from_locale", lambda: None), \
          patch.object(G, "_country_from_timezone", lambda: None), \
-         patch("src.models.geo_ip.country_from_ip", lambda: ""):
+         patch("src.models.geo_ip.location_from_ip", lambda: ("", "")):
         p = T.build_payload()
     G._reset_cache()
-    assert set(p) == {"install_id", "app_version", "platform", "country", "sent_at"}
+    assert set(p) == {"install_id", "app_version", "platform", "country",
+                      "city", "first_seen", "sent_at"}
     assert p["country"] == "SY"
     json.dumps(p)  # the payload stays JSON-serialisable
 
@@ -105,9 +108,10 @@ def test_firebase_body_includes_country():
         calls.append(req)
         return _Resp(200)
     with patch("urllib.request.urlopen", fake), \
-         patch("src.models.geo_ip.country_from_ip", lambda: ""):
+         patch("src.models.geo_ip.location_from_ip", lambda: ("", "")):
         assert T.maybe_send_firebase() is True
         body = json.loads(calls[0].data.decode())
         assert body["country"] == T.build_payload()["country"]
-    assert set(body) == {"install_id", "app_version", "platform", "country", "sent_at"}
+    assert set(body) == {"install_id", "app_version", "platform", "country",
+                         "city", "first_seen", "sent_at"}
     _reset()
