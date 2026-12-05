@@ -1,21 +1,14 @@
-"""Round 57, Section C: Current Medications Templates picker.
-
-The patient form's Allergies and Diseases fields each have a
-Templates button; Current Medications had none. This picker is
-the medications equivalent, mirroring phrase_picker's shape:
-a per-place Arabic | English toggle (field_lang category
-"medication" -- its own persisted choice, else the global
-template default), a live search over the 463-drug medications
-data (utils.medications.search_medications, generic name first),
-MULTI-select insert into the comma-separated field, and
-Ctrl+C / Ctrl+V: copy the selection to the system clipboard AND
-the clipboard history (so Ctrl+Shift+V recalls it), paste the
-system clipboard into the field. Inserted text is the generic
-name only, in the toggle's language -- the field stays a plain
-comma-separated name list (generic_for() still resolves it for
-the interaction checks); the listbox shows the full display
-(generic + brand + form/strength) so look-alikes differ.
-Light + dark via current(). <200 lines.
+"""Round 57, Section C: Current Medications Templates picker --
+the medications equivalent of the Allergies/Diseases pickers
+(mirroring phrase_picker): a per-place Arabic | English toggle
+(field_lang "medication"), live search over the 781-drug data
+(generic name first), MULTI-select insert into the
+comma-separated field, Ctrl+C / Ctrl+V round-trip via the system
+clipboard AND the clipboard history (Ctrl+Shift+V recalls it).
+Inserted text is the generic name only, in the toggle's language
+(the field stays a plain comma-separated name list); the listbox
+shows the full display (generic + brand + form/strength) so
+look-alikes differ. Light + dark via current().
 """
 import tkinter as tk
 
@@ -72,8 +65,10 @@ def open_medication_picker(parent, entry, lang="en"):
     th = current()
     win = tk.Toplevel(parent)
     win.title(t("dlg.pp_title", lang).format(category=_CAT[lang]))
-    win.geometry("560x460")  # R57: 420 clipped the button row on
-    # Linux (14-row listbox + head + search + buttons > 420px).
+    # R64 (item C): NO fixed geometry -- the old "560x460" starved the
+    # button row whenever real font metrics requested more (at Tk scaling
+    # 2.0 the button frame collapsed to 1px). Size is set from content,
+    # clamped to the screen and centered, at the end.
     win.configure(bg=th["bg"])
     head = tk.Frame(win, bg=th["bg"])
     head.pack(fill="x", padx=8, pady=6)
@@ -98,12 +93,23 @@ def open_medication_picker(parent, entry, lang="en"):
                            state="readonly", bg=th["bg"])
     mode.set("Append")
     mode.pack(side="left", padx=4)
-    box = RoundedListbox(win, height=14, font=("Segoe UI", 10),
+    list_fr = tk.Frame(win, bg=th["bg"])
+    box = RoundedListbox(list_fr, height=14, font=("Segoe UI", 10),
                          bg=th["bg"], fg=th["text"])
     # RoundedListbox takes no selectmode kw (it would hit the Frame);
     # set multi-select on the inner Listbox directly.
     box.listbox.configure(selectmode=tk.MULTIPLE)
-    box.pack(fill="both", expand=True, padx=8, pady=4)
+    box.pack(side="left", fill="both", expand=True)
+    # R64 (item C): vertical scrollbar -- 781 rows, 14 visible, and
+    # the list shrinks (never the buttons) when the dialog is clamped.
+    scroll = tk.Scrollbar(list_fr, orient="vertical",
+                          command=box.listbox.yview)
+    scroll.pack(side="right", fill="y")
+    box.listbox.configure(yscrollcommand=scroll.set)
+    # Packed with the buttons below (side="bottom" first): the list
+    # frame is packed LAST, so it -- not the button row -- absorbs
+    # any shortfall between the content and the clamped window.
+    win.scrollbar = scroll  # for tests
     state = {"rows": []}
 
     def refresh(_e=None):
@@ -170,7 +176,8 @@ def open_medication_picker(parent, entry, lang="en"):
     box.bind("<Control-v>", paste_clipboard)
     box.bind("<Control-V>", paste_clipboard)
     btns = tk.Frame(win, bg=th["bg"])
-    btns.pack(fill="x", padx=8, pady=6)
+    btns.pack(side="bottom", fill="x", padx=8, pady=6)
+    list_fr.pack(fill="both", expand=True, padx=8, pady=4)
     rounded_button(btns, text=t("dlg.pp_insert", lang), bg="#7A3F16",
                    fg="white", relief="flat",
                    command=insert_selected).pack(side="left", padx=2)
@@ -181,4 +188,13 @@ def open_medication_picker(parent, entry, lang="en"):
     rounded_button(btns, text=t("dlg.pp_close", lang), relief="flat",
                    command=win.destroy).pack(side="right", padx=2)
     refresh()
+    # R64 (item C): size from content, clamped to the screen and
+    # centered -- a dialog taller than the screen can never show its
+    # buttons, whatever the window manager does with its position.
+    win.update_idletasks()
+    sw, sh = win.winfo_screenwidth(), win.winfo_screenheight()
+    w = min(max(win.winfo_reqwidth(), 560), sw - 40)
+    h = min(win.winfo_reqheight(), sh - 60)
+    win.geometry(f"{w}x{h}+{(sw - w) // 2}+{(sh - h) // 2}")
+    win.update_idletasks()
     return win

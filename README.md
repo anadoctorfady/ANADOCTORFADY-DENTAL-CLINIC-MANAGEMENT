@@ -21,7 +21,7 @@ protected by their own separate password.
 
 ## Download
 
-**[Download ANADOCTORFADY v2.1.0 for Windows](https://github.com/anadoctorfady/ANADOCTORFADY-DENTAL-CLINIC-MANAGEMENT/releases/tag/v2.1.0)** — get `ANADOCTORFADY_Setup.exe` from the release page and install it. Nothing else needs to be installed, and the database is created automatically on first run. Windows may warn that the publisher is unknown (SmartScreen) on first run — choose "More info" then "Run anyway".
+**[Download the latest ANADOCTORFADY for Windows](https://github.com/anadoctorfady/ANADOCTORFADY-DENTAL-CLINIC-MANAGEMENT/releases/latest)** — get `ANADOCTORFADY_Setup.exe` from the release page and install it. Nothing else needs to be installed, and the database is created automatically on first run. Windows may warn that the publisher is unknown (SmartScreen) on first run — choose "More info" then "Run anyway".
 
 ## What it does
 
@@ -40,7 +40,8 @@ protected by their own separate password.
 - **Arabic month names in your region's words** — pick Levant
   (كانون الثاني، شباط…), Egypt & Gulf, or Maghreb in Settings, and
   weekday names are written in full.
-- **Prescriptions** — 463 medicines by scientific name, with coloured
+- **Prescriptions** — 781 medicines by scientific name (315 of them
+  fixed-dose combinations), with coloured
   warnings for drug interactions and the patient's allergies and
   diseases. Every prescription is saved to the patient file and prints
   as a bilingual PDF.
@@ -101,7 +102,7 @@ under any name.
 
 ## تحميل
 
-**[تحميل ANADOCTORFADY v2.1.0 لويندوز](https://github.com/anadoctorfady/ANADOCTORFADY-DENTAL-CLINIC-MANAGEMENT/releases/tag/v2.1.0)** — نزّل `ANADOCTORFADY_Setup.exe` من صفحة الإصدارات وثبّته. لا يحتاج أي برنامج آخر، وقاعدة البيانات تُنشأ تلقائياً عند أول تشغيل. وقد يحذّرك ويندوز عند أول تشغيل بأن الناشر غير معروف (SmartScreen) — اختر «مزيد من المعلومات» ثم «تشغيل على أي حال».
+**[تحميل أحدث إصدار من ANADOCTORFADY لويندوز](https://github.com/anadoctorfady/ANADOCTORFADY-DENTAL-CLINIC-MANAGEMENT/releases/latest)** — نزّل `ANADOCTORFADY_Setup.exe` من صفحة الإصدارات وثبّته. لا يحتاج أي برنامج آخر، وقاعدة البيانات تُنشأ تلقائياً عند أول تشغيل. وقد يحذّرك ويندوز عند أول تشغيل بأن الناشر غير معروف (SmartScreen) — اختر «مزيد من المعلومات» ثم «تشغيل على أي حال».
 
 ## ماذا يفعل
 
@@ -118,7 +119,7 @@ under any name.
 - **أسماء الأشهر العربية بكلمات منطقتك** — اختر الشام (كانون الثاني،
   شباط…) أو مصر والخليج أو المغرب العربي من الإعدادات، وأسماء أيام
   الأسبوع مكتوبة كاملة.
-- **الوصفات** — 463 دواءً بالاسم العلمي، مع تنبيهات ملوّنة للتداخلات
+- **الوصفات** — 781 دواءً بالاسم العلمي (315 منها تركيبات ثابتة الجرعة)، مع تنبيهات ملوّنة للتداخلات
   الدوائية وحساسية المريض وأمراضه. كل وصفة تُحفظ في ملف المريض وتُطبع
   PDF ثنائي اللغة.
 - **الحسابات ببساطة** — لكل جلسة إجماليها ومدفوعها ومتبقّيها. ويمكن

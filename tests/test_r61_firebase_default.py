@@ -20,6 +20,11 @@ def _reset():
               "telemetry_last_denied_firebase", "telemetry_first_seen",
               "telemetry_stats_counted"):
         _clear(k)
+    # R64: raw DELETEs bypass set_setting(), so the module-level settings
+    # cache can stay stale (WAL mode: a live watcher connection keeps the
+    # main-file fingerprint frozen). Drop it so cleared keys read as cleared.
+    from src.models import database
+    database._SETTINGS_CACHE = None
     set_setting("telemetry_last_sent", "0")
     set_setting("telemetry_last_sent_firebase", "0")
 

@@ -16,42 +16,52 @@ def _load():
         seed_generics = {str(m.get("generic_en", "")).lower() for m in items}
         for m in user if isinstance(user, list) else []:
             k = _key4(m)
-            if k in seen: continue
-            if not str(m.get("brand_en", "")).strip() and str(m.get("generic_en", "")).lower() in seed_generics: continue
+            if k in seen or (not str(m.get("brand_en", "")).strip() and str(m.get("generic_en", "")).lower() in seed_generics): continue
             items.append(m); seen.add(k)
         _CACHE = items
         try: from src.models.interactions import invalidate_drug_caches; invalidate_drug_caches()  # R30
         except Exception: pass
     return _CACHE
 
+_IX = None; _IX_FOR = None
+def _index():
+    """(name -> record, [normed field values per record]) for the current
+    drug list (R64: get_medication/search were linear scans with per-call
+    normalization). Rebuilt when the list rebuilds."""
+    global _IX, _IX_FOR
+    meds = _load()
+    if _IX_FOR is not meds:
+        ix, normed = {}, []
+        for m in meds:
+            vals = [str(m.get(f, "") or "") for f in ("generic_en", "generic_ar", "brand_en", "brand_ar", "category", "class")]
+            for v in vals:
+                if v: ix.setdefault(v.lower(), m); ix.setdefault(v, m)
+            normed.append([_norm(v) for v in vals])
+        _IX, _IX_FOR = (ix, normed), meds
+    return _IX
+
 def _key4(m):
     """Record identity: generic + brand + form + strength (R63; shorter keys collapse real products)."""
-    return (str(m.get("generic_en", "")).strip().lower(), str(m.get("brand_en", "")).strip().lower(),
-            str(m.get("form", "")).strip().lower(), str(m.get("strength", "")).strip().lower())
+    return tuple(str(m.get(f, "")).strip().lower() for f in ("generic_en", "brand_en", "form", "strength"))
 
 def list_medications(): return _load()
 
 def _ix_drop():
     from src.models.interactions import invalidate_drug_caches; invalidate_drug_caches()
 
-def list_user_medications():
-    """Drugs the doctor added (from the user file only)."""
+def list_user_medications():  # drugs the doctor added (from the user file only)
     try: data = json.loads(_USER.read_text(encoding="utf-8"))
     except Exception: return []
     return data if isinstance(data, list) else []
 
-def _lang(lang):
-    """Round 17: messages are single-language; lang=None -> app language."""
+def _lang(lang):  # R17: messages are single-language; lang=None -> app language
     if lang in ("en", "ar"): return lang
     try:
         from src.models.database import get_setting
         return "ar" if (get_setting("language", "en") or "en") == "ar" else "en"
     except Exception: return "en"
 
-def add_user_medication(item, lang=None):
-    """Persist one user drug (generic_en required). Returns (ok, message).
-    R63: duplicate key is (generic, brand, form, strength) -- new brand or
-    strength allowed; exact match or brand-less duplicate refused."""
+def add_user_medication(item, lang=None):  # persist one user drug (generic_en required); returns (ok, message). R63: duplicate key is (generic, brand, form, strength) -- new brand/strength allowed; exact match or brand-less duplicate refused
     global _CACHE
     generic = str((item or {}).get("generic_en", "")).strip()
     ar = _lang(lang) == "ar"
@@ -78,8 +88,7 @@ def add_user_medication(item, lang=None):
     _ix_drop()  # R30: allergy caches snapshot the drug list — drop them now
     return True, (f"تمت إضافة {generic}" if ar else f"Added: {generic}")
 
-def remove_user_medication(generic, brand=None):
-    """Delete a user-added drug (seed drugs can never be deleted). With brand: only that brand variant; without: all variants."""
+def remove_user_medication(generic, brand=None):  # delete a user-added drug (seed drugs can never be deleted). With brand: only that brand variant; without: all variants
     global _CACHE
     g = str(generic or "").strip().lower()
     b = None if brand is None else str(brand).strip().lower()
@@ -92,17 +101,16 @@ def remove_user_medication(generic, brand=None):
     _ix_drop()  # R30: same staleness guard as add_user_medication
     return True
 
-def _norm(text):  # R61: shared Arabic folding + hyphen/space-insensitive
-    return normalize_search_text(text).replace("-", "").replace(" ", "")
+def _norm(text): return normalize_search_text(text).replace("-", "").replace(" ", "")  # R61: shared Arabic folding + hyphen/space-insensitive
 
 def search_medications(query):
-    """Match generic/brand EN+AR, category/class; hyphen/space-insensitive so 'beta-blocker', 'beta blocker' and 'BetaBlocker' all match the class."""
+    """Match generic/brand EN+AR, category/class; hyphen/space-insensitive so 'beta-blocker', 'beta blocker' and 'BetaBlocker' all match the class. R64: normed values from the shared index."""
     q = _norm(query)
     if not q:
         return list(_load())
+    _ix, normed = _index()
     scored = []
-    for it in _load():
-        vals = [_norm(it.get(f, "")) for f in ("generic_en", "generic_ar", "brand_en", "brand_ar", "category", "class")]
+    for it, vals in zip(_load(), normed):
         if any(v == q for v in vals):
             scored.append((0, it))
         elif any(v.startswith(q) for v in vals):
@@ -113,21 +121,18 @@ def search_medications(query):
 
 def get_medication(generic):
     g = (generic or "").strip().lower()
-    return next((m for m in _load() if g in (m["generic_en"].lower(), m["generic_ar"], m["brand_en"].lower(), m["brand_ar"])), None)
+    return _index()[0].get(g) if g else None
 
 def list_by_category(category):
-    if not category or category == "All": return _load()
-    return [m for m in _load() if m.get("category") == category]
+    return _load() if not category or category == "All" else [m for m in _load() if m.get("category") == category]
 
 def categories():
     return ["All"] + sorted({m.get("category") for m in _load()})
 
-def _dose(item):
-    """'Form Strength' suffix for one record ('Tablet 500 mg')."""
+def _dose(item):  # 'Form Strength' suffix for one record ('Tablet 500 mg')
     return " ".join(p for p in (str(item.get("form", "")).strip(), str(item.get("strength", "")).strip()) if p)
 
-def display(item, lang=None):
-    """R24 item 7: drug name in ONE language; the " — Form Strength" suffix has NO parentheses, keeping the EN prefix and dose parsing byte-identical."""
+def display(item, lang=None):  # R24 item 7: drug name in ONE language; the " — Form Strength" suffix has NO parentheses, keeping the EN prefix and dose parsing byte-identical
     dose = _dose(item)
     if _lang(lang) == "ar":
         base = str(item.get("generic_ar", "") or "").strip() or item["generic_en"]
@@ -136,13 +141,11 @@ def display(item, lang=None):
         base = item["generic_en"] + (f" ({brand})" if brand else "")
     return f"{base} — {dose}" if dose else base
 
-def strength_for(generic):
-    """Stored strength for a generic name ("500 mg", "1 g", "0.3%"); first match when several strengths exist; "" when unknown."""
+def strength_for(generic):  # stored strength ("500 mg", "1 g", "0.3%"); first match when several strengths exist; "" when unknown
     m = get_medication(generic)
     return str(m.get("strength", "")).strip() if m else ""
 
-def _match(field, value):
-    """First drug whose `field` equals value (case-insensitive)."""
+def _match(field, value):  # first drug whose `field` equals value (case-insensitive)
     v = (value or "").strip()
     if not v: return None
     return next((m for m in _load() if (fv := str(m.get(field, "") or "")) and (fv == v or fv.lower() == v.lower())), None)
@@ -150,8 +153,7 @@ def _match(field, value):
 def _resolve_head(head):
     """One display head (dose suffix stripped) -> drug, by LOOKUP in a fixed order: exact generic_en/ar, "X (Y)" outer as generic_en, brand_en/ar."""
     for field in ("generic_en", "generic_ar"):
-        m = _match(field, head)
-        if m: return m
+        if (m := _match(field, head)): return m
     outer, inner = head, ""
     if " (" in head:
         # R63: last " (" only -- the brand is the last parenthetical; generics may carry their own, e.g. "Iron (III) ...".
@@ -168,8 +170,7 @@ def _resolve_head(head):
         if m: return m
     return None
 
-def medication_for(value):
-    """Display string ("Generic (Brand) — Form Strength") -> exact record; the dose suffix disambiguates same-generic records (a head with no brand matches any brand)."""
+def medication_for(value):  # display string ("Generic (Brand) — Form Strength") -> exact record; the dose suffix disambiguates same-generic records (a head with no brand matches any brand)
     v = (value or "").strip()
     if not v: return None
     parts = v.split(" — ")
@@ -181,8 +182,7 @@ def medication_for(value):
                 and (_dose(x) == dose or str(x.get("strength", "")).strip() == dose)), None)
     return hit or m
 
-def generic_for(value):
-    """Display/brand/generic -> canonical generic_en, by lookup; only a wholly unknown drug falls back to the head-before-" (" behaviour."""
+def generic_for(value):  # display/brand/generic -> canonical generic_en, by lookup; only a wholly unknown drug falls back to the head-before-" (" behaviour
     v = (value or "").strip()
     if not v: return ""
     head = v.split(" — ")[0].strip()  # drop the " — Form Strength"
@@ -192,8 +192,7 @@ def generic_for(value):
         m = _resolve_head(h) if h else None
         if m: return m["generic_en"]
     fallback = heads[0]
-    # R63: brand is the last "(...)" (see _resolve_head).
-    return fallback.rsplit(" (", 1)[0].strip() if " (" in fallback else fallback
+    return fallback.rsplit(" (", 1)[0].strip() if " (" in fallback else fallback  # R63: brand is the last "(...)" (see _resolve_head)
 
 def display_for(generic, lang=None):
     m = get_medication(generic)

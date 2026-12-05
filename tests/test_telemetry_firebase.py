@@ -1,15 +1,13 @@
-"""Firebase telemetry: same 7 fields (country R38, sent_at R60 fix, city + first_seen R63), PUT
-to /installs/<id>.json every hour, silent on offline/denied, server POST
-untouched. R61: the owner's URL is the seeded DEFAULT (telemetry.py only).
-All network calls are mocked — the real Firebase is never touched."""
+"""Firebase telemetry: same 7 fields (R38 country, R60 sent_at, R63 city + first_seen), PUT
+to /installs/<id>.json every hour, silent on offline/denied, server POST untouched.
+R61: the owner's URL is the seeded DEFAULT (telemetry.py only). All network calls mocked."""
 import json, time, urllib.error
 from pathlib import Path
 from unittest.mock import patch
 from src.models import telemetry as T
 from src.models.database import get_connection, set_setting
 ROOT = Path(__file__).resolve().parent.parent
-# Dummy Firebase root (NOT the owner's real project): shape only, never a real write.
-FAKE_FB = "https://example.firebaseio.com"
+FAKE_FB = "https://example.firebaseio.com"  # dummy root, shape only — never a real write
 # Fragments of the owner's real Firebase URL: must not appear in src/.
 FORBIDDEN = ("firebaseio.com", "anadoctorfady-default-rtdb")
 class _Resp:
@@ -22,19 +20,21 @@ def _clear(key):
 def _reset():
     for k in ("telemetry_url", "firebase_url", "telemetry_last_sent", "telemetry_last_sent_firebase",
               "telemetry_last_denied", "telemetry_last_denied_firebase", "telemetry_first_seen", "telemetry_stats_counted"): _clear(k)
+    # R64: raw DELETEs bypass set_setting(), so the module-level settings
+    # cache can stay stale (WAL mode: a live watcher connection keeps the
+    # main-file fingerprint frozen). Drop it so cleared keys read as cleared.
+    from src.models import database
+    database._SETTINGS_CACHE = None
     set_setting("telemetry_last_sent", "0")
     set_setting("telemetry_last_sent_firebase", "0")
 def _capture(calls):
     def fake(req, timeout=None): calls.append(req); return _Resp(200)
     return fake
 def _owner_rules():
-    """The exact rules JSON the owner pastes into the Firebase console
-    Rules tab — read from the shipped file, so the test pins the file itself."""
+    # The exact rules JSON the owner pastes in the console Rules tab, read from the shipped file.
     return json.loads((ROOT / "firebase_rules_r63.json").read_text(encoding="utf-8"))
 def test_firebase_payload_exactly_seven_keys():
-    # Round 38: was ..._three_keys; country is the 4th field now.
-    # Round-60 fix: sent_at (UTC send time) is the 5th field.
-    # Round 63: city (6th) + first_seen (7th) for Firebase-visible stats.
+    # R38 country (4th), R60 sent_at (5th), R63 city + first_seen (6th, 7th).
     with patch("src.models.geo_ip.location_from_ip", lambda: ("", "")):
         p = T.build_payload()
     assert set(p) == {"install_id", "app_version", "platform", "country", "city", "first_seen", "sent_at"}

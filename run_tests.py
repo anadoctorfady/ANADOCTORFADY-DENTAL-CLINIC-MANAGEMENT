@@ -79,7 +79,7 @@ TESTS = ["test_theme", "test_theme_mode", "test_hijri", "test_database", "test_p
  "test_r55_header_adherence", "test_r55_adherence_model", "test_r55_charts_bidi",
  "test_r56_font_revert", "test_r56_wheel_page",
  "test_r57_settings_preview", "test_r57_meds_templates",
- "test_r58_wheel_dialogs", "test_r58_sameline", "test_r58_template_texts", "test_r59_template_adds", "test_r59_finance_password", "test_telemetry_watcher", "test_r61_meds_search", "test_r61_firebase_default", "test_r63_rx_edit", "test_r63_brand_add", "test_r63_meds_totals", "test_r63_firebase_stats"]  # R63: test_r61_meds_totals deleted (superseded by test_r63_meds_totals)
+ "test_r58_wheel_dialogs", "test_r58_sameline", "test_r58_template_texts", "test_r59_template_adds", "test_r59_finance_password", "test_telemetry_watcher", "test_r61_meds_search", "test_r61_firebase_default", "test_r63_rx_edit", "test_r63_brand_add", "test_r63_meds_totals", "test_r63_firebase_stats", "test_r64_readme", "test_r64_meds_perf", "test_r64_picker_geometry", "test_r64_attendance"]  # R63: test_r61_meds_totals deleted (superseded by test_r63_meds_totals); R64: four new modules
 def _restore_telemetry_isolation():
     """R61: the Firebase URL is seeded as the production default, and the
     telemetry tests delete the firebase_url/telemetry_url keys as setup.

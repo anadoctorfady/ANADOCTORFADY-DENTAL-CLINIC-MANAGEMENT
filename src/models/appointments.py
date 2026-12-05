@@ -1,9 +1,9 @@
 """Appointment booking helpers (Job 8, round 12): free-slot search and
 double-booking guard. Pure DB logic, no tkinter. <200 lines.
 Round 17: status is STORED as Arabic ('قادم'), translated AT DISPLAY
-via translate_status() — storage never changes. Round 18 (W4):
-attendance is COMPUTED at display from the first procedure-writing
-time that day (procedures.created_at, round12)."""
+via translate_status(). Round 18 (W4) + 64: attendance is COMPUTED
+at display from procedures.created_at, each procedure attributed
+to at most ONE appointment (its nearest) that day."""
 from datetime import date, datetime, timedelta
 
 from src.ui.calendar_grid import time_slots
@@ -102,19 +102,6 @@ def _has_created_at(cur):
         return False
 
 
-def _first_proc_dt(cur, patient_file, date_str, has_col=True):
-    """Earliest parseable procedures.created_at that day, else None."""
-    if not has_col: return None
-    cur.execute("SELECT created_at FROM procedures WHERE patient_file=?"
-                " AND substr(created_at,1,10)=?", (patient_file, date_str))
-    first = None
-    for (raw,) in cur.fetchall():
-        dt = _proc_dt(raw)
-        if dt is not None and (first is None or dt < first):
-            first = dt
-    return first
-
-
 def _classify(appt_dt, first_dt, now):
     if appt_dt is None or now <= appt_dt:
         return None  # pending: future, not-yet-due, or unparseable
@@ -133,24 +120,32 @@ def _key(it):
 def attendance_for(patient_file, date_str, time_str, now=None):
     """'attended'|'late'|'absent'|None for one appointment (now is
     injectable for tests; past the appt time: no procedure that day
-    -> absent, first procedure >1h after -> late, else attended)."""
+    -> absent, first procedure >1h after -> late, else attended).
+    Round 64: the day's other appointments share the attribution
+    (same rule as attendance_batch)."""
     now = now or datetime.now()
     appt_dt = _appt_dt(date_str, time_str)
     if appt_dt is None or now <= appt_dt:
         return None
     from src.models.database import get_connection
+    from src.models.proc_times import attribute_for
     conn = get_connection()
     try:
         cur = conn.cursor()
-        first = _first_proc_dt(cur, patient_file, str(date_str)[:10], _has_created_at(cur))
+        first = attribute_for(cur, patient_file, date_str, time_str,
+                              appt_dt, _proc_dt, _appt_dt,
+                              _has_created_at(cur))
     finally:
         conn.close()
     return _classify(appt_dt, first, now)
 
 
 def attendance_batch(items, now=None):
-    """{key: status} for many appointments in ONE connection, first
-    procedure fetched once per distinct day (R51 batch fetch)."""
+    """{key: status} for many appointments in ONE connection (R51
+    batch fetch). Round 64: each procedure attributes to at most
+    ONE appointment — the nearest that day — so one visit's
+    procedure can no longer mark a second, missed appointment
+    attended/late; one appointment a day is unchanged."""
     now = now or datetime.now()
     items = [dict(it) for it in items]  # also accepts sqlite3.Row
     out, todo = {}, {}
@@ -164,13 +159,18 @@ def attendance_batch(items, now=None):
                          appt_dt)
     if todo:
         from src.models.database import get_connection
-        from src.models.proc_times import first_proc_map
+        from src.models.proc_times import (attribute_first, day_appts_map,
+                                           proc_list_map, slots_for)
         conn = get_connection()
         try:
             cur = conn.cursor()
-            first = first_proc_map(cur, todo.values(), _proc_dt) if _has_created_at(cur) else {}
+            has_col = _has_created_at(cur)
+            days = day_appts_map(cur, todo.values(), _appt_dt)
+            procs = proc_list_map(cur, todo.values(), _proc_dt) if has_col else {}
             for key, (pf, dstr, appt_dt) in todo.items():
-                out[key] = _classify(appt_dt, first.get((pf, dstr)), now)
+                slots, mine = slots_for(days.get((pf, dstr), []), key, appt_dt)
+                first = attribute_first(slots, procs.get((pf, dstr), []))[mine]
+                out[key] = _classify(appt_dt, first, now)
         finally:
             conn.close()
     return out

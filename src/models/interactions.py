@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 _DATA = Path(__file__).resolve().parent.parent / "data" / "interactions.json"
 _CACHE = None
+_MEMO = {}  # R64: (kind, ...) -> _matches results; cleared with the drug caches
+_CLASS_IX = None  # R64: norm(class|category) -> [generic_en], one pass (see _class_members)
 # Class tokens used in interactions.json (drug_b may be a class); legacy members.
 CLASSES = {
     "NSAID": ["Ibuprofen", "Diclofenac", "Diclofenac Potassium", "Diclofenac Sodium", "Naproxen", "Mefenamic Acid", "Ketorolac", "Celecoxib", "Aspirin", "Ketoprofen", "Meloxicam", "Piroxicam", "Indomethacin", "Etoricoxib", "Aceclofenac", "Dexketoprofen"],
@@ -15,8 +17,7 @@ def _getter():
         try:
             from src.utils.medications import get_medication
             _MED_CACHE = get_medication
-        except Exception:
-            _MED_CACHE = False
+        except Exception: _MED_CACHE = False
     return _MED_CACHE or None
 def _entry(name):
     g = _getter()
@@ -34,65 +35,70 @@ def _med_class(name):
     out += [t for t in m.get("component_classes") or [] if t]
     return list(dict.fromkeys(out))
 def _classes_of(name):
-    out = [name]
-    for cls, members in CLASSES.items():
-        if _norm(name) in [_norm(x) for x in members]:
-            out.append(cls)
-    out += _med_class(name)
-    return out
-SEVERITY_COLORS = {
-    "severe": ("#DC2626", "#FEE2E2"),   # red text on light-red bg
-    "moderate": ("#D97706", "#FEF3C7"),  # amber
-    "mild": ("#CA8A04", "#FEF9C3"),      # yellow
-}
+    n = _norm(name)
+    return [name] + [c for c, mem in _LEGACY_NORM.items() if n in mem] + _med_class(name)
+SEVERITY_COLORS = {"severe": ("#DC2626", "#FEE2E2"), "moderate": ("#D97706", "#FEF3C7"), "mild": ("#CA8A04", "#FEF9C3")}  # red / amber / yellow text on light bg
 DISCLAIMER_EN = "Interaction data is a curated aid only - it does not replace clinical judgment. Always verify before prescribing."
 DISCLAIMER_AR = "بيانات التداخلات الدوائية مساعدة فقط ولا تغني عن الحكم السريري للطبيب. تحقق دائماً قبل وصف الدواء."
 def _load():
     global _CACHE
-    if _CACHE is None:
-        _CACHE = json.loads(_DATA.read_text(encoding="utf-8"))
+    if _CACHE is None: _CACHE = json.loads(_DATA.read_text(encoding="utf-8"))
     return _CACHE
 def _norm(s): return (s or "").strip().lower()
+_LEGACY_NORM = {c: {_norm(x) for x in mem} for c, mem in CLASSES.items()}  # R64: normed legacy members, built once (CLASSES is static)
+def _class_members():
+    """norm(class|category) -> [generic_en] in file order (R64: one
+    pass over the drug list; dropped with the drug caches)."""
+    global _CLASS_IX
+    if _CLASS_IX is None:
+        ix = {}
+        try:
+            from src.utils.medications import list_medications
+            for m in list_medications():
+                for k in dict.fromkeys([_norm(m.get("class")), _norm(m.get("category"))]):
+                    if k: ix.setdefault(k, []).append(m["generic_en"])
+        except Exception: pass
+        _CLASS_IX = ix
+    return _CLASS_IX
 def _expand(name):
     """A class token expands to all its member generics; a generic
-    expands to itself + its class(es) so class-level pairs match it."""
+    expands to itself + its class(es) so class-level pairs match it.
+    R64: membership from the one-pass _class_members() index -- the
+    old version scanned all 781 drugs on EVERY _matches call."""
     if name in CLASSES:
         return CLASSES[name]
-    try:
-        from src.utils.medications import list_medications
-        members = [m["generic_en"] for m in list_medications()
-                   if _norm(m.get("class")) == _norm(name)
-                   or _norm(m.get("category")) == _norm(name)]
-        if members:
-            return members + [name]
-    except Exception:
-        pass
-    return [name]
+    members = _class_members().get(_norm(name))
+    return members + [name] if members else [name]
 def _matches(entry_side, drug):
+    """R64: memoized per (side, drug) -- the pair repeats across the
+    174 entries x every other drug of one check, and across checks."""
+    key = ("m", _norm(entry_side), _norm(drug))
+    if key in _MEMO:
+        return _MEMO[key]
     if _norm(entry_side) == _norm(drug):
-        return True
-    if _norm(drug) in [_norm(x) for x in _expand(entry_side)]:
-        return True
+        out = True
+    elif _norm(drug) in [_norm(x) for x in _expand(entry_side)]:
+        out = True
     # R61: a named side also matches a combo containing that ingredient
     # (e.g. "Bupropion + Naltrexone" matches side "Bupropion").
-    if _norm(entry_side) in _comp_map(drug):
-        return True
+    elif _norm(entry_side) in _comp_map(drug):
+        out = True
     # drug's class matches the entry side (e.g. Clarithromycin is a Macrolide)
-    return _norm(entry_side) in [_norm(c) for c in _classes_of(drug)]
+    else:
+        out = _norm(entry_side) in [_norm(c) for c in _classes_of(drug)]
+    _MEMO[key] = out
+    return out
 # --- Round 29: allergy matching (relation-based; see _allergy_relation).
 _ALLERGEN_CLASS_KEYS = (
-    (("penicillin", "بنسلين"), "penicillin"),
-    (("cephalosporin", "سيفالوسبورين", "سفالوسبورين"), "cephalosporin"),
-    (("nsaid", "nonsteroidal", "non-steroidal", "مضادات الالتهاب"), "nsaid"),
-    (("tetracycline", "تتراسيكلين"), "tetracycline"),
-    (("macrolide", "ماكروليد"), "macrolide"),
-    (("opioid", "أفيون"), "opioid"),
+    (("penicillin", "بنسلين"), "penicillin"), (("cephalosporin", "سيفالوسبورين", "سفالوسبورين"), "cephalosporin"),
+    (("nsaid", "nonsteroidal", "non-steroidal", "مضادات الالتهاب"), "nsaid"), (("tetracycline", "تتراسيكلين"), "tetracycline"),
+    (("macrolide", "ماكروليد"), "macrolide"), (("opioid", "أفيون"), "opioid"),
     (("local anaesthetic", "local anesthetic", "مخدرات موضعية", "مخدرات الموضعية", "المخدرات الموضعية", "مخدر موضعي", "تخدير موضعي"), "localanaesthetic"),
     (("sulfa", "sulpha", "sulfonamide", "sulphonamide", "سلفا"), "sulfonamide"),
 )
 _TRACKED_CLASSES = {tok for _keys, tok in _ALLERGEN_CLASS_KEYS}
 _CLASS_CACHE = None
-def invalidate_drug_caches(): global _CLASS_CACHE, _NAMED_CACHE; _CLASS_CACHE = _NAMED_CACHE = None  # R30: medications._load() calls this whenever its merged list rebuilds (user drug added/removed mid-session), so allergy class/named matching never works from a stale snapshot
+def invalidate_drug_caches(): global _CLASS_CACHE, _NAMED_CACHE, _CLASS_IX; _CLASS_CACHE = _NAMED_CACHE = _CLASS_IX = None; _MEMO.clear()  # R30: medications._load() calls this whenever its merged list rebuilds (user drug added/removed mid-session), so allergy class/named matching never works from a stale snapshot; R64: the _matches memo + class index go with them
 def _drug_class_tokens(name):
     """Class tokens for allergy matching: medications.json `class` plus legacy CLASSES (`category` excluded). R49: combos union over components + component_classes."""
     global _CLASS_CACHE
@@ -105,16 +111,14 @@ def _drug_class_tokens(name):
             for m in meds:
                 toks = {raw[_norm(m["generic_en"])]} if _norm(m.get("generic_en")) in raw else set()
                 toks |= {_norm(t) for t in m.get("component_classes") or [] if t}
-                for comp in m.get("components") or []:
-                    if _norm(comp) in raw:
-                        toks.add(raw[_norm(comp)])
+                toks |= {raw[_norm(c)] for c in m.get("components") or [] if _norm(c) in raw}
                 if toks:
                     cache[_norm(m.get("generic_en"))] = toks
         except Exception:
             pass
         _CLASS_CACHE = cache
     out = set(_CLASS_CACHE.get(_norm(name)) or set())
-    out |= {_norm(c) for c, mem in CLASSES.items() if _norm(name) in [_norm(x) for x in mem]}
+    out |= {_norm(c) for c, mem in _LEGACY_NORM.items() if _norm(name) in mem}
     return out
 _NAMED_CACHE = None
 def _named_classes(a):
@@ -130,11 +134,8 @@ def _named_classes(a):
         except Exception:
             pass
         _NAMED_CACHE = named
-    out = set()
-    for generic, names in _NAMED_CACHE:
-        if any(n in a for n in names):
-            out |= _drug_class_tokens(generic) & _TRACKED_CLASSES
-    out |= {_norm(c) for c, mem in CLASSES.items() if _norm(c) in _TRACKED_CLASSES and any(_norm(x) in a for x in mem)}
+    out = set().union(*[_drug_class_tokens(g) & _TRACKED_CLASSES for g, names in _NAMED_CACHE if any(n in a for n in names)])
+    out |= {_norm(c) for c, mem in _LEGACY_NORM.items() if _norm(c) in _TRACKED_CLASSES and any(x in a for x in mem)}
     return out
 def _allergy_relation(a, new_drug):
     """Genuine relation only: the allergen names the drug's class, a drug of the same (tracked) class, or the drug itself."""
@@ -150,8 +151,7 @@ def _allergy_relation(a, new_drug):
 def _comp_map(name):
     """norm -> display map of the drug itself + its components (R49)."""
     out = {_norm(name): name}
-    for comp in (_entry(name) or {}).get("components") or []:
-        out[_norm(comp)] = comp
+    out.update({_norm(c): c for c in (_entry(name) or {}).get("components") or []})
     return out
 def check_interactions(new_drug, patient_meds=None, allergies=None, prescribed=None):
     """Alerts {severity, message_en, message_ar, drug_a, drug_b}: new drug vs patient meds + prescribed, plus allergy alerts only for a genuine relation (round-29; see _allergy_relation). R49 adds a duplicate-ingredient check over component sets."""
@@ -161,8 +161,7 @@ def check_interactions(new_drug, patient_meds=None, allergies=None, prescribed=N
         if _norm(other) == _norm(new_drug):
             continue
         for e in _load():
-            if ((_matches(e["drug_a"], new_drug) and _matches(e["drug_b"], other))
-                    or (_matches(e["drug_b"], new_drug) and _matches(e["drug_a"], other))):
+            if ((_matches(e["drug_a"], new_drug) and _matches(e["drug_b"], other)) or (_matches(e["drug_b"], new_drug) and _matches(e["drug_a"], other))):
                 # one alert per (new drug, other drug, severity):
                 # explicit + class-level pairs for the same drugs collapse
                 key = (e["severity"], _norm(new_drug), _norm(other))
@@ -188,7 +187,7 @@ def check_interactions(new_drug, patient_meds=None, allergies=None, prescribed=N
         if not a:
             continue
         pen = "penicillin" in a or "بنسلين" in a
-        if pen and _norm(new_drug) in [_norm(x) for x in CLASSES["Penicillin"]]:
+        if pen and _norm(new_drug) in _LEGACY_NORM["Penicillin"]:
             alerts.append({"severity": "severe", "message_en": f"Known penicillin allergy - do NOT prescribe {new_drug}.", "message_ar": f"حساسية معروفة من البنسلين - لا تصف {new_drug}.", "drug_a": new_drug, "drug_b": "Penicillin allergy"})
         elif _allergy_relation(a, new_drug):
             alerts.append({"severity": "severe", "message_en": f"Known allergy to {al} - do NOT prescribe {new_drug}.", "message_ar": f"حساسية معروفة من {al} - لا تصف {new_drug}.", "drug_a": new_drug, "drug_b": al})
