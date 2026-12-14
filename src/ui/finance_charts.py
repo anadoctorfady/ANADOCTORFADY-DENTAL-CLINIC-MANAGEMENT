@@ -1,4 +1,4 @@
-"""Canvas bar-chart helpers for the Statistics view (Round 49 G).
+"""Canvas bar-chart helpers for the Statistics view (G).
 
 Plain tk.Canvas drawing, no new dependencies. Colours cycle the
 vivid PALETTE (src/ui/vivid_rows.py) with its dark TEXT_ON_VIVID on
@@ -6,9 +6,9 @@ the bars; all other text uses the finance theme tokens, so charts
 read correctly in light AND dark. An empty item list draws the
 localised "No data in this period" message and nothing else.
 
-R51 overlap fix: the row pitch used to be squeezed to fit a fixed
+overlap fix: the row pitch used to be squeezed to fit a fixed
 96px canvas (min 13px -- BELOW the ~16px line height of the label
-font, so rows and letters collided, exactly as the owner saw).
+font, so rows and letters collided, exactly as the user saw).
 Now the pitch comes from the MEASURED font linespace (+ padding,
 hard minimum 20px), each canvas is resized to its content height
 (the Statistics page scrolls when the total exceeds the window),
@@ -16,7 +16,7 @@ labels are ellipsised to their measured column width instead of
 being cut at a fixed character count, and the page redraws on
 width changes (finance_stats binds <Configure>).
 
-R52: the owner STILL saw overlap on Windows in Arabic mode. Root
+the user STILL saw overlap on Windows in Arabic mode. Root
 cause (then): the labels were drawn in "Segoe UI", which has NO
 Arabic glyphs -- Windows font fallback substitutes taller Arabic
 glyphs whose real height exceeds Segoe UI's measured linespace,
@@ -25,10 +25,10 @@ by construction: the caller passes the family the labels are
 drawn in (Amiri for Arabic -- native Arabic glyphs, truthful
 metrics), ALL text items use the very Font objects that were
 measured (never a separate font string), and the pitch is that
-font's measured linespace + 8. R56: Amiri was REVERTED by the
-owner (its linespace made the whole Arabic UI taller) -- labels
+font's measured linespace + 8. Amiri was REVERTED by the
+user (its linespace made the whole Arabic UI taller) -- labels
 are drawn in Segoe UI again, pitch measured from that same font,
-and the R55 flattening of multi-line labels (the overlap cause
+and the flattening of multi-line labels (the overlap cause
 that actually reproduced) stays; test_r52_charts_scaling asserts
 with canvas bboxes that no two rows' text intersects at tk
 scaling 1.0/1.25/1.5 in English and Arabic.
@@ -46,8 +46,8 @@ def _fmt(value):
 
 
 def chart_family(tab):
-    """R56: Segoe UI in both languages -- the Amiri branch was
-    removed with the revert (amiri_available() is always False
+    """Segoe UI in both languages -- the Amiri branch was
+    removed with the revert (amiri_available is always False
     now). `tab` is any widget of the stats page (language from
     its lang/app attributes, the finance_stats._L rule); kept
     as the callers' seam so the family stays single-sourced."""
@@ -71,11 +71,11 @@ def draw_hbars(canvas, items, empty_msg, th, fmt=None, family="Segoe UI"):
     is the font family labels are DRAWN in -- the pitch is measured
     from that same font object, so rows cannot overlap.
 
-    R55: labels are flattened to ONE line first. A procedure text
+    labels are flattened to ONE line first. A procedure text
     comes from a multi-line entry field, so a label could carry a
     newline ("Temporary filling\\n26, 25, 24, 23, 22"); canvas text
     then renders 2 lines tall, centred on the row, and overlaps
-    the rows above and below -- exactly what the owner saw on his
+    the rows above and below -- exactly what the user saw on his
     machine. Flattening (the statistics grouping does the same)
     keeps every label inside its own pitch."""
     fmt = fmt or _fmt
@@ -85,7 +85,7 @@ def draw_hbars(canvas, items, empty_msg, th, fmt=None, family="Segoe UI"):
     canvas.configure(bg=th["panel"])
     # Fonts bind to the CANVAS's interpreter (root=canvas): an
     # unbound Font measures on the default root, whose tk scaling
-    # can differ from the canvas's (R52 gate finding).
+    # can differ from the canvas's.
     font = tkfont.Font(root=canvas, font=(family, 9))
     bold = tkfont.Font(root=canvas, font=(family, 9, "bold"))
     if not items:
@@ -152,7 +152,7 @@ def draw_monthly(canvas, series, empty_msg, th, family="Segoe UI"):
         canvas.create_text(w // 2, 30, text=empty_msg,
                            fill=th["muted"], font=(family, 10))
         return 0
-    # R52: the label block under the axis is sized from the MEASURED
+    # the label block under the axis is sized from the MEASURED
     # linespaces (at tk scaling 1.5 the old fixed 42px block clipped
     # the month labels against the canvas edge).
     label_block = max(42, vfont.metrics("linespace")

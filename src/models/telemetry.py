@@ -1,12 +1,12 @@
 """Anonymous usage stats: count + country + city + send times ONLY. No patient data here.
 
-SILENT automatic mode — owner's explicit decision (2026-11-05): no consent dialog, no ask-once flow, NO off switch. The app sends ONLY
-{install_id, app_version, platform, country, city, first_seen, sent_at} when online. `sent_at` is the UTC send time (ISO 8601) so the owner can
+SILENT automatic mode — user's explicit decision: no consent dialog, no ask-once flow, NO off switch. The app sends ONLY
+{install_id, app_version, platform, country, city, first_seen, sent_at} when online. `sent_at` is the UTC send time (ISO 8601) so the user can
 see in Firebase when each install last sent; `first_seen` is the first successful send (stored once, never changed). `country`/`city` come from
 the IP first (ipinfo.io/json, no key), falling back to the on-device country and city "unknown". PERIODIC send: at most once per hour per
-destination (round 40). RECONNECTION (2026-11-29): on offline→online the watcher sends at once, bypassing the hourly cap, even for a seconds-long
+destination. RECONNECTION: on offline→online the watcher sends at once, bypassing the hourly cap, even for a seconds-long
 connection. A 401/403 denial backs off for an hour (config error, not a lost connection). Offline the app works fully; sending fails silently.
-R63: the app also maintains a public `stats` node (totals per country/city, first/last send) with atomic REST increments — best-effort, never
+the app also maintains a public `stats` node (totals per country/city, first/last send) with atomic REST increments — best-effort, never
 blocking the main send (see models.firebase_stats).
 """
 import json
@@ -19,12 +19,12 @@ from datetime import date, datetime, timezone
 
 from src.models.database import get_setting, set_setting
 
-APP_VERSION = "2.2.1"
-# R61 (owner order 2026-11-30): the owner's own Realtime Database is the
+APP_VERSION = "2.2.3"
+# the user's own Realtime Database is the
 # DEFAULT — fresh installs send from first launch; cleared ("") stays empty.
 DEFAULT_FB_URL = "https://anadoctorfady-default-rtdb.firebaseio.com/"
 ALLOWED_KEYS = {"install_id", "app_version", "platform", "country", "city", "first_seen", "sent_at"}
-TELEMETRY_INTERVAL_HOURS = 1  # R40: owner decision 2026-11-21 (was 4)
+TELEMETRY_INTERVAL_HOURS = 1  # (was 4)
 TELEMETRY_INTERVAL_SECONDS = TELEMETRY_INTERVAL_HOURS * 3600
 INFO_TEXT = ("إحصاء مجهول تلقائي (عدد المستخدمين + البلد + المدينة + وقت الإرسال فقط) عند الاتصال "
     "بالإنترنت، كل ساعة كحد أقصى، ويُرسل فوراً عند عودة الاتصال بعد انقطاع. لا يُرسل أي شيء آخر، ولا بيانات "
@@ -61,7 +61,7 @@ def build_payload():
 
 
 def is_enabled():
-    """Always ON (owner's decision). There is no off switch."""
+    """Always ON (user's decision). There is no off switch."""
     return True
 
 
@@ -74,8 +74,8 @@ def set_url(url):
 
 
 def get_firebase_url():
-    """Firebase Realtime Database root URL. DEFAULT (R61, owner order
-    2026-11-30) is the owner's own DB, so fresh installs send from first
+    """Firebase Realtime Database root URL. DEFAULT (
+    ) is the user's own DB, so fresh installs send from first
     launch. Stored "" (explicitly cleared) stays empty; a stored custom
     URL is respected. No API key / service account / token."""
     return (get_setting("firebase_url", DEFAULT_FB_URL) or "").strip()
@@ -147,7 +147,7 @@ def _send_firebase():
     if ok:
         set_setting("telemetry_last_sent_firebase", str(time.time()))
         from src.models.firebase_stats import record_send
-        record_send(url, payload)  # R63: stats node, best-effort, never blocks
+        record_send(url, payload)  # stats node, best-effort, never blocks
         return "ok"
     return "failed"
 

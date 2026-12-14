@@ -1,4 +1,4 @@
-"""SyncClient helper for the finance password (round 59).
+"""SyncClient helper for the finance password.
 
 Kept out of src/models/sync.py (at its 200-line cap): the client call
 for POST /auth/change-finance-password, mirroring

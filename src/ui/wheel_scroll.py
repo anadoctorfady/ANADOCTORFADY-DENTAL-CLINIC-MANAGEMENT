@@ -1,13 +1,13 @@
-"""Mouse-wheel scrolling for canvas pages (round 12; fixed round 14).
+"""Mouse-wheel scrolling for canvas pages (; fixed ).
 
-Round 14 root cause: bind_canvas_wheel() called canvas.bind_all()
+root cause: bind_canvas_wheel called canvas.bind_all
 WITHOUT add="+", so Tk's bind REPLACED the previous "all" binding;
 now every registration uses add="+", scoped to its own subtree.
 Windows (<MouseWheel>) and Linux/X11 (<Button-4>/<Button-5>).
 
-ROUND 56 -- GLOBAL PAGE SCROLL (owner's ask): the wheel must move the
+-- GLOBAL PAGE SCROLL (user's ask): the wheel must move the
 CURRENT page even when the pointer is over a table with rows in it.
-Bound ONCE in install_page_wheel() (the App calls it at startup).
+Bound ONCE in install_page_wheel (the App calls it at startup).
 The delegate is a CLASS binding replacing Tk's default
 Treeview/Listbox wheel binding, returning "break" so nothing
 double-scrolls. It scrolls the CONTAINING page (deepest registered
@@ -64,7 +64,7 @@ def _steps(event):
 
 def _contains(canvas, widget):
     """True when `widget` is `canvas` or lives inside it -- in the
-    SAME toplevel (round 58: a dialog's list is never 'inside' the
+    SAME toplevel (a dialog's list is never 'inside' the
     main page's canvas, even though its path inherits the parent)."""
     try:
         prefix, path = str(canvas), str(widget)
@@ -106,7 +106,7 @@ def _page_can_scroll(page):
 
 
 def _delegate_wheel(event):
-    """R56 class-binding handler for Treeview/Listbox wheels:
+    """class-binding handler for Treeview/Listbox wheels:
     scroll the containing page when it can scroll, else the
     widget itself (no page, or a page that fits), then "break"."""
     try:
@@ -131,7 +131,7 @@ def _delegate_wheel(event):
 
 
 def install_page_wheel(root):
-    """R56: install the ONE central Treeview/Listbox wheel policy
+    """install the ONE central Treeview/Listbox wheel policy
     for the whole app (call once, at startup -- the App does):
     replaces Tk's default class bindings for <MouseWheel> /
     <Button-4> / <Button-5> with the delegate. Idempotent."""
@@ -144,7 +144,7 @@ def install_page_wheel(root):
 def bind_canvas_wheel(canvas, orient="vertical"):
     """Register `canvas` for scoped wheel scrolling (add="+"
     handlers, each scoped to its own subtree; <Destroy>
-    unregisters). R56: Treeview/Listbox wheels never reach here
+    unregisters). Treeview/Listbox wheels never reach here
     (the class delegate "break"s first); an overflowing Text
     keeps its own wheel, a fitting Text scrolls the page."""
     entry = [canvas, orient]
@@ -168,7 +168,7 @@ def bind_canvas_wheel(canvas, orient="vertical"):
             return
         if not _contains(canvas, w):
             return  # only this canvas's own subtree
-        # R56: Treeview/Listbox wheels are owned by the class
+        # Treeview/Listbox wheels are owned by the class
         # delegate (or the native binding when never installed).
         if isinstance(w, (ttk.Treeview, tk.Listbox)):
             return

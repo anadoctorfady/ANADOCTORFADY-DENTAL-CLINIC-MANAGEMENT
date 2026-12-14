@@ -1,17 +1,17 @@
-"""Round 19 (item 11): referrals in the clinical history.
+"""referrals in the clinical history.
 
 Kept in its own module so clinical_lists.py stays at its line
-cap: clinical_lists.build_notebook() calls
-build_referrals_section() once -- a headed "Referrals" section
+cap: clinical_lists.build_notebook calls
+build_referrals_section once -- a headed "Referrals" section
 packed right after the bottom history notebook (Financial /
 X-Rays / Scans). A section, NOT a notebook tab: the round-18
 layout tests pin both history notebooks' exact tab lists.
-clinical_lists.load() calls refresh_referrals() per patient.
+clinical_lists.load calls refresh_referrals per patient.
 Rows are (date, to, from, note) in the app language only;
-history_rows() is the pure display-data function the tree is
-filled from (and what tests assert on). Round 24 (item 1):
+history_rows is the pure display-data function the tree is
+filled from (and what tests assert on).
 tab._ref_rows maps iid -> the FULL referral dict (it held the
-display tuple before round 24) so the section's Print button --
+display tuple before ) so the section's Print button --
 enabled only while a row is selected -- can print that referral
 via the print preview. <200 lines.
 """
@@ -49,7 +49,7 @@ def build_referrals_section(tab, parent):
     as tab.tree_ref (+ tab._ref_rows by iid) and tab.ref_section."""
     th = current()
     lang = getattr(tab.app, "lang", "en")
-    ref_bg = stack_color("referrals", is_dark())  # R19 item 7: own colour
+    ref_bg = stack_color("referrals", is_dark())  # own colour
     section = tk.Frame(parent, bg=ref_bg)
     section.pack(fill="x", pady=4)
     tab.ref_section = section
@@ -69,7 +69,7 @@ def build_referrals_section(tab, parent):
     tree.pack(fill="both", expand=True)
     tab.tree_ref = tree
     tab._ref_rows = {}
-    # Round 24 (item 1): Print button under the tree; enabled only
+    # Print button under the tree; enabled only
     # while a row is selected (state synced on selection + refresh).
     btn_row = tk.Frame(section, bg=ref_bg)
     btn_row.pack(fill="x", padx=4, pady=(0, 2))
@@ -133,6 +133,6 @@ def refresh_referrals(tab, fid):
                r.get("to_doctor") or "", r.get("from_user") or "",
                r.get("note") or "")
         iid = tree.insert("", "end", iid=f"ref{idx}", values=row)
-        tab._ref_rows[iid] = r  # R24: full dict (was the tuple)
-    zebra_tree(tree)  # R21 item 6
-    sync_ref_print(tab)  # R24: selection is gone after a refill
+        tab._ref_rows[iid] = r  # full dict (was the tuple)
+    zebra_tree(tree)
+    sync_ref_print(tab)  # selection is gone after a refill

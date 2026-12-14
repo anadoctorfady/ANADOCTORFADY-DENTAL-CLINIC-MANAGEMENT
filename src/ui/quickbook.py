@@ -1,8 +1,8 @@
-"""Appointments quick-book (Job 8, round 12): one click books the next
+"""Appointments quick-book (Job 8, ): one click books the next
 free slot today for the patient already selected in the shell — no
 typing of name or file number. The button lives on the booking row of
 AppointmentsTab; its enabled state follows app.current_patient and is
-refreshed by tab.load(). The time stays changeable via the existing
+refreshed by tab.load. The time stays changeable via the existing
 slot list + Add button. <200 lines."""
 import tkinter as tk
 from datetime import date

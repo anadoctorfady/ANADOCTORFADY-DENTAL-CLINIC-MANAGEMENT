@@ -1,8 +1,8 @@
-"""Template picker for the clinical tab (Item 5, 2026-11-08). <200 lines.
+"""Template picker for the clinical tab (Item 5, ). <200 lines.
 
 Every field gets a SMALL picker button beside it opening one dialog
 over the COMBINED pool (reusable phrases + ALL specialties' seeds +
-custom templates). Round 43: the field's own Arabic | English toggle."""
+custom templates). the field's own Arabic | English toggle."""
 import tkinter as tk
 from tkinter import ttk, messagebox
 from src.config.theme import current
@@ -23,9 +23,9 @@ def combined_templates(category, query="", lang=None):
     """Combined pool for one field: [{text, display, favorite}].
     Reusable phrases first (favorites on top), then the all-specialties
     seed pool (overrides applied, deleted dropped), then custom
-    templates. Every row shows ONE language only (round 43: THIS
+    templates. Every row shows ONE language only (THIS
     field's language — field_lang.field_template_lang: the field's
-    own choice, else the round-31 default). Deduped (R21)."""
+    own choice, else the round-31 default). Deduped."""
     lang = lang or field_template_lang(category)
     out, seen = [], set()
 
@@ -51,7 +51,7 @@ def combined_templates(category, query="", lang=None):
     return out
 
 def _insert(widget, text, mode):
-    """Round 58: in a real text widget the pick lands beside the
+    """in a real text widget the pick lands beside the
     tooth-number head on the same line (" + " join, entry_line).
     The EntryTextAdapter (diseases/allergies) is NOT a Tk widget
     and keeps its old comma path (parse_list splits on commas)."""
@@ -75,7 +75,7 @@ _CAT_AR = {"complaint": "dlg.cat_complaint", "symptom": "dlg.cat_symptom", "dise
 def open_template_picker(parent, category, text_widget, current_user=None, lang=None):
     """Small dialog: search the combined pool, insert (Append/Replace), or save the field's text as a template."""
     lang = lang or get_setting("language", "en") or "en"
-    tl = {"v": field_template_lang(category)}  # R43: per-field, toggle below
+    tl = {"v": field_template_lang(category)}  # per-field, toggle below
     th = current()
     win = tk.Toplevel(parent)
     win.title(t("dlg.pp_title", lang).format(
@@ -84,9 +84,9 @@ def open_template_picker(parent, category, text_widget, current_user=None, lang=
     win.configure(bg=th["bg"])
     head = tk.Frame(win, bg=th["bg"])
     head.pack(fill="x", padx=8, pady=6)
-    tk.Label(head, text=t("dlg.pp_heading", lang),  # R15: text colour, 13.56:1
+    tk.Label(head, text=t("dlg.pp_heading", lang),  # text colour, 13.56:1
              bg=th["bg"], fg=th["text"], font=("Segoe UI", 10, "bold")).pack(side="left")
-    # Round 43: THIS field's Arabic | English toggle (heading row).
+    # THIS field's Arabic | English toggle (heading row).
     from src.ui.template_lang_ui import build_lang_toggle
     _toggle, _mark = build_lang_toggle(
         head, lambda: category,
@@ -98,11 +98,11 @@ def open_template_picker(parent, category, text_widget, current_user=None, lang=
     tk.Label(top, text=t("dlg.pp_search", lang), bg=th["bg"], fg=th["text"]).pack(side="left")
     search = RoundedEntry(top, width=30, bg=th["bg"])
     search.pack(side="left", padx=4)
-    rounded_button(top, text=t("tpl_search", lang), relief="flat", command=lambda: refresh()).pack(side="left", padx=2)  # R21 + live KeyRelease below
+    rounded_button(top, text=t("tpl_search", lang), relief="flat", command=lambda: refresh()).pack(side="left", padx=2)  # + live KeyRelease below
     mode = RoundedCombobox(top, values=["Append", "Replace"], width=7, state="readonly", bg=th["bg"])
     mode.set("Append")
     mode.pack(side="left", padx=4)
-    box = RoundedListbox(win, height=14, font=("Segoe UI", 10), bg=th["bg"], fg=th["text"])  # R15: app MAIN colour
+    box = RoundedListbox(win, height=14, font=("Segoe UI", 10), bg=th["bg"], fg=th["text"])  # app MAIN colour
     box.pack(fill="both", expand=True, padx=8, pady=4)
     state = {"rows": []}
 
@@ -111,7 +111,7 @@ def open_template_picker(parent, category, text_widget, current_user=None, lang=
         box.delete(0, tk.END)
         for r in state["rows"]:
             box.insert(tk.END, ("⭐ " if r["favorite"] else "") + r["display"])
-        zebra_listbox(box)  # R21 item 6
+        zebra_listbox(box)
 
     def insert_sel(_e=None):
         sel = box.curselection()
@@ -171,7 +171,7 @@ def show_clipboard_panel(root, get_target=None, lang=None):
         state["rows"] = list_clips(20); box.delete(0, tk.END)
         for r in state["rows"]:
             box.insert(tk.END, r["text"].replace("\n", " ")[:90])
-        zebra_listbox(box)  # R24 audit: clipboard panel was missing zebra
+        zebra_listbox(box)  # audit: clipboard panel was missing zebra
     def paste(_e=None):
         sel = box.curselection()
         if not sel: return

@@ -1,6 +1,6 @@
-"""Allergies-field Templates button for the patient form (R21).
+"""Allergies-field Templates button for the patient form.
 
-Round 21 (item 12): the round-19 diseases Templates treatment,
+the round-19 diseases Templates treatment,
 applied to the ALLERGIES field -- a ready-made bilingual template
 category ("allergy" in phrases.py, seeded in phrases_seed.json)
 with a Templates button beside the allergies entry in the patient

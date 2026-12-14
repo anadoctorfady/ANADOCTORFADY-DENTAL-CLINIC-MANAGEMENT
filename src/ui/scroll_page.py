@@ -1,4 +1,4 @@
-"""Scrollable page scaffold (R52): the canvas + scrollbar +
+"""Scrollable page scaffold: the canvas + scrollbar +
 content-host pattern the Settings and Statistics pages use,
 factored out for the Users page (whose permissions tree alone
 needs ~950px at Arabic row heights, so on shorter windows its

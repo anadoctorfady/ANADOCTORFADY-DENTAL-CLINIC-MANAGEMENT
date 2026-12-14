@@ -5,7 +5,7 @@ import tkinter as tk
 from datetime import date
 from src.config.theme import finance_current
 from src.config.strings import t
-from src.ui.finance_records import build_record_buttons; from src.ui.rounded import rounded_button; from src.ui.rounded_frame import RoundedFrame; from src.ui.rounded_widgets import RoundedEntry; from src.ui.rounded_lists import rounded_tree; from src.ui.zebra import zebra_tree; from src.ui.expense_icons import ExpenseIconPicker; from src.ui.currency_picker import CurrencyPicker  # R25 item 5
+from src.ui.finance_records import build_record_buttons; from src.ui.rounded import rounded_button; from src.ui.rounded_frame import RoundedFrame; from src.ui.rounded_widgets import RoundedEntry; from src.ui.rounded_lists import rounded_tree; from src.ui.zebra import zebra_tree; from src.ui.expense_icons import ExpenseIconPicker; from src.ui.currency_picker import CurrencyPicker
 
 
 def _L(tab):
@@ -61,9 +61,9 @@ def build_expenses_tab(nb, tab):
     tab.e_exp_desc = RoundedEntry(frm, width=20); tab.e_exp_desc.grid(row=0, column=5, padx=4)
     tab.e_exp_amt = RoundedEntry(frm, width=10); tab.e_exp_amt.grid(row=0, column=7, padx=4)
     rounded_button(frm, text=t("fin.add", _L(tab)), bg=th["accent"], fg=th["btn_text"], relief="flat", command=tab.add_exp).grid(row=0, column=8, padx=6)
-    # R24 item 5: category is an icon picker on its own row (the form
-    # row is crowded); .get()/.set() keep the combobox contract, so
-    # FinanceTab.add_exp() works unchanged and stores English literals.
+    # category is an icon picker on its own row (the form
+    # row is crowded);.get/.set keep the combobox contract, so
+    # FinanceTab.add_exp works unchanged and stores English literals.
     tk.Label(frm, text=t("fin.exp_category", _L(tab)), bg=th["panel"], fg=th["text"]).grid(row=1, column=0, pady=(4, 0))
     tab.e_exp_cat = ExpenseIconPicker(frm, lang=_L(tab), th=th); tab.e_exp_cat.grid(row=1, column=1, columnspan=8, sticky="ew", padx=4, pady=(4, 0))
     tab.tree_exp = rounded_tree(f, columns=("date", "cat", "desc", "amount"), style=tab._tv, pack={"fill": "both", "expand": True, "padx": 6, "pady": 4})
@@ -122,7 +122,7 @@ def refresh_centers_tab(tab):
     for i in tab.tree_centers.get_children(): tab.tree_centers.delete(i)
     for r in rows:
         tab.tree_centers.insert("", "end", values=(r["center_id"], f"{r['income']:.2f}", f"{r['expenses']:.2f}", f"{r['salaries']:.2f}", f"{r['lab']:.2f}", f"{r['debts']:.2f}", f"{r['net']:.2f}"))
-    zebra_tree(tab.tree_centers)  # R21 item 6
+    zebra_tree(tab.tree_centers)
 
 
 def build_doctor_view(tab, th):
@@ -146,11 +146,11 @@ def build_doctor_view(tab, th):
     tab._doc_to.insert(0, date.today().isoformat())
     rounded_button(row, text=t("fin.doc_calc", _L(tab)), bg=th["accent"], fg=th["btn_text"],
               relief="flat", command=tab._calc_doctor).pack(side="left", padx=8)
-    # R19-E: the doctor view respects the same currency selector
+    # the doctor view respects the same currency selector
     # (own combobox, SAME variable as the admin selector row).
     crow = tk.Frame(box, bg=th["panel"]); crow.pack(fill="x", padx=16, pady=4)
     tk.Label(crow, text=t("fincur.selector_label", _L(tab)), bg=th["panel"], fg=th["text"]).pack(side="left")
-    # R25 item 5: searchable CurrencyPicker on the SAME variable
+    # searchable CurrencyPicker on the SAME variable
     # (was a readonly RoundedCombobox -- typing was impossible).
     tab.cb_doc_cur = CurrencyPicker(crow, textvariable=getattr(tab, "cur_var", None),
                                     values=getattr(tab, "_cur_displays", []), width=18, lang=_L(tab))

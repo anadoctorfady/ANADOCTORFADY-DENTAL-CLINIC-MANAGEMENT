@@ -1,5 +1,5 @@
-"""Round 40 (item 1): the money STRIP inside the unified entry
-area — ONE payment place (owner correction of round 38's two-zone
+"""the money STRIP inside the unified entry
+area — ONE payment place (user correction of 's two-zone
 layout: the standalone "Payment entry" section is REMOVED).
 
 The unified session entry is now the only money entry. Directly

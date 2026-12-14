@@ -1,4 +1,4 @@
-"""Round 49 section B: Settings frame for WhatsApp reminders.
+"""section B: Settings frame for WhatsApp reminders.
 
 Built by build_whatsapp_frame(body, tab) from settings_ui (one
 hook line, next to attach_storage_section). Vars live on `tab`

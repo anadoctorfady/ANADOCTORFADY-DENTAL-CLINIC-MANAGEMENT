@@ -1,8 +1,8 @@
-"""Rounded text/list/table widgets (Round 13, Item 2) - companion
+"""Rounded text/list/table widgets (Item 2) - companion
 to rounded_widgets.py (which holds the border base + RoundedEntry).
 
 RoundedListbox / RoundedCombobox are the same Canvas+PIL rounded
-border with the real widget inset; rounded_tree() wraps a ttk
+border with the real widget inset; rounded_tree wraps a ttk
 Treeview in a RoundedFrame (the tree itself cannot be rounded).
 SearchableCombobox is NOT wrapped here: it keeps its own filtering
 attributes, so call sites wrap it in a RoundedFrame instead.

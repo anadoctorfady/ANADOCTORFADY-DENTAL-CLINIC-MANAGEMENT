@@ -2,19 +2,19 @@
 
 Split out of clinical_tables.py (200-line cap). Three jobs:
 
-- drop_field_note(): build_field_row (clinical_table_style) still
+- drop_field_note: build_field_row (clinical_table_style) still
   creates a small per-field notes widget beside each of the four
-  fields. Round 17 removed them from the grid: the label + Text live
+  fields. removed them from the grid: the label + Text live
   in one small frame, so destroying that frame frees the full table
   width for the main field.
 
-- build_sticky_bar(): round 18 (item 5) pinned a bar to the BOTTOM
-  of the ClinicalTab. Round 19 (item 3) SUPERSEDES it: the notes +
+- build_sticky_bar: pinned a bar to the BOTTOM
+  of the ClinicalTab. SUPERSEDES it: the notes +
   Save now live in the input block at the top of the right area,
   directly under the one-row tables. Kept only so older callers
   importing it do not break; ClinicalTab no longer calls it.
 
-- build_save_row(): builds, INTO the input block (`parent`, the
+- build_save_row: builds, INTO the input block (`parent`, the
   frame that also holds the one-row tables grid), the ONE visit-
   notes row (label + entry + its Templates button - the existing
   phrase picker over the "note" pool) and, DIRECTLY UNDER it, the
@@ -29,7 +29,7 @@ tab.txt_visit_note AND under the four legacy per-field note names
 (txt_complaint_note / txt_sym_note / txt_diagnosis_note /
 txt_procedure_note), all aliasing this ONE widget, so the existing
 draft-clearing in clinical.py (which loops <field>_note on patient
-switch / clear()) clears it without clinical.py changing.
+switch / clear) clears it without clinical.py changing.
 <200 lines."""
 import tkinter as tk
 
@@ -81,7 +81,7 @@ def build_sticky_bar(tab):
 def build_save_row(tab, parent, on_save):
     """Build the visit-notes row + the Save row (tab.btn_save_visit,
     command=on_save) into the input block `parent`, directly under
-    the one-row tables grid (round 19 item 3). Notes row: label,
+    the one-row tables grid (item 3). Notes row: label,
     the ONE visit-notes entry, Templates button. Save row under it:
     the single Save visit button, right-aligned."""
     lang = getattr(tab.app, "lang", "en")
@@ -100,9 +100,9 @@ def build_save_row(tab, parent, on_save):
     for attr in NOTE_ALIASES:
         setattr(tab, attr, note)
     bind_field(tab, note, "visit_note")
-    bind_field(tab, note, "notes")  # R21 item 5: alias -- the visit Notes is the ONLY notes field now
+    bind_field(tab, note, "notes")  # alias -- the visit Notes is the ONLY notes field now
     bind_inner_wheel(note)
-    # Round 18 item 1 (UI): Templates button for the notes field,
+    # item 1 (UI): Templates button for the notes field,
     # at the right end of the notes row. Same picker the four
     # clinical fields use.
     btn = attach_picker_button(row, "note", note, tab.current_user)

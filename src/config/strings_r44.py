@@ -1,6 +1,6 @@
-"""Round 44 strings: the semi-automatic update notice + dialog.
+"""the semi-automatic update notice + dialog.
 EN + AR dicts with a local reader (same pattern as strings_r41:
-prefer these dicts, then EN, then t())."""
+prefer these dicts, then EN, then t)."""
 from src.config.strings import t
 
 EN = {
@@ -38,6 +38,6 @@ AR = {
 
 
 def r44_t(key, lang="en"):
-    """Round-44 string: this module first, then t()."""
+    """Round-44 string: this module first, then t."""
     d = AR if lang == "ar" else EN
     return d.get(key) or EN.get(key) or t(key, lang)

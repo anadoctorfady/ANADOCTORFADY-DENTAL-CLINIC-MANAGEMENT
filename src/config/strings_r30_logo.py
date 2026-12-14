@@ -1,8 +1,8 @@
-"""Round 30 strings: editable centre logo (Settings + print header).
+"""editable centre logo (Settings + print header).
 
 EN/AR dicts merged into src/config/strings.py by the coordinator
 (same pattern as strings_r27.py). Until merged, settings_storage_ui
-reads these dicts directly with a fallback to t(), so the logo row
+reads these dicts directly with a fallback to t, so the logo row
 stays bilingual either way. Keys use the settings.logo_* prefix.
 """
 EN = {

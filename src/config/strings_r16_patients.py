@@ -1,9 +1,9 @@
-"""Round 16 patient strings (2026-11-11) -- worker A (patients).
+"""patient strings -- worker A (patients).
 
-ONLY EN and AR dicts + a tiny tr() lookup. Merged into
-src.config.strings (t()) by strings.py once the coordinator wires
-the merge; until then tr() reads this module first and falls back
-to t(), so the new labels already render in both languages.
+ONLY EN and AR dicts + a tiny tr lookup. Merged into
+src.config.strings (t) by strings.py once the coordinator wires
+the merge; until then tr reads this module first and falls back
+to t, so the new labels already render in both languages.
 Every key needs EN + AR. {fid} is the existing file number.
 """
 EN = {
@@ -37,7 +37,7 @@ AR = {
 
 
 def tr(key, lang="en"):
-    """Translated string for `key`: this module first, then t()."""
+    """Translated string for `key`: this module first, then t."""
     d = AR if lang == "ar" else EN
     if key in d:
         return d[key]

@@ -1,4 +1,4 @@
-"""Edit / delete for clinical history rows (Job 3d, round 12).
+"""Edit / delete for clinical history rows (Job 3d, ).
 
 The 24h rule lives in src/models/edit_rules.py: admin always; the
 author doctor within 24h of created_at; after 24h admin only. Legacy

@@ -1,4 +1,4 @@
-"""Rounded buttons for Tkinter (Round 12, Item B).
+"""Rounded buttons for Tkinter (Item B).
 
 Tk has NO native rounded corners: PIL-rendered rounded-rectangle
 images (solid theme colour or the iOS27 gradient) with transparent
@@ -7,14 +7,14 @@ hover / pressed / disabled are shaded copies. Panels / table wrappers
 live in rounded_frame.py; the PIL renderers live in rounded_render.py
 (re-exported here). PhotoImages come from image_cache.cached_photo
 (master=self; a bare PhotoImage may bind a DESTROYED root after an
-earlier Tk closed - TclError, 2026-11-09). R51: font objects and
+earlier Tk closed - TclError, ). font objects and
 linespaces are cached per toplevel (they die with the interpreter);
 variants stay eager (pinned by test_r24_toggle_perf)."""
 import tkinter as tk
 from tkinter import font as tkfont
 from PIL import ImageColor
 from src.config.theme import GRADIENT, RADIUS_BTN; _MEASURE_CACHE = {}
-from src.ui.image_cache import cached_photo  # R24 item 8: reuse across rebuilds
+from src.ui.image_cache import cached_photo  # reuse across rebuilds
 from src.ui.rounded_render import rounded_pil, gradient_pil  # re-exported
 
 
@@ -57,7 +57,7 @@ class RoundedButton(tk.Button):
     def __init__(self, parent, text="", bg="#A85F33", fg="white",
                  font=("Segoe UI", 10), radius=RADIUS_BTN, padx=12, pady=6,
                  gradient=False, border=None, **kw):
-        # R52: adopt the build family noted on the toplevel (R56: always None since the Amiri revert -- amiri.note_build_family) so the button is measured/rendered ONCE, in the family it is built in.
+        # adopt the build family noted on the toplevel so the button is measured/rendered ONCE, in the family it is built in.
         try: _fam = getattr(parent.winfo_toplevel(), "_ui_family", None)
         except Exception: _fam = None
         if _fam and font and font[0] in ("Segoe UI", "Tahoma"):
@@ -88,7 +88,7 @@ class RoundedButton(tk.Button):
         self.bind("<Configure>", self._on_resize, add="+")
 
     def _measure(self):
-        # R21 item 11 + R51: widths cached module-wide (ints are safe);
+        # + widths cached module-wide (ints are safe);
         # Font + linespace come from the toplevel cache.
         f, linespace = _font_for(self, self._font)
         key = (str(self._font), self._text)
@@ -96,7 +96,7 @@ class RoundedButton(tk.Button):
         if wdt is None:
             wdt = f.measure(self._text) if self._text else 0
             _MEASURE_CACHE[key] = wdt
-        self._size = self._content_size = (wdt + 2 * self._padx, linespace + 2 * self._pady)  # R53: _content_size is the floor _on_resize never goes below
+        self._size = self._content_size = (wdt + 2 * self._padx, linespace + 2 * self._pady)  # _content_size is the floor _on_resize never goes below
 
     def _variant_specs(self):
         if self._gradient:
@@ -122,7 +122,7 @@ class RoundedButton(tk.Button):
         return img
 
     def set_ui_family(self, family):
-        """R56: swap the font family (kept for callers; the Amiri swap
+        """swap the font family (kept for callers; the Amiri swap
         was removed with the revert), keeping size/styles; re-render."""
         f = self._font
         if not f or f[0] == family:
@@ -131,9 +131,9 @@ class RoundedButton(tk.Button):
         self._measure(); self._render_images(); self._sync()
 
     def _render_images(self):
-        # R24 item 8: PhotoImages cached on the toplevel, keyed by
+        # PhotoImages cached on the toplevel, keyed by
         # EVERY PIL parameter (text/fg are not key parts).
-        self._stale_images = getattr(self, "_images", {})  # kept alive until _sync() repoints (GC/TclError)
+        self._stale_images = getattr(self, "_images", {})  # kept alive until _sync repoints (GC/TclError)
         self._images = {k: self._make_variant(k) for k in
                         ("normal", "hover", "pressed", "disabled")}
 
@@ -141,7 +141,7 @@ class RoundedButton(tk.Button):
         return "disabled" if str(self.cget("state")) == "disabled" else "normal"
 
     def _sync(self):
-        # R31: fg/font MUST be re-applied here (the 1.85:1 restyle bug).
+        # fg/font MUST be re-applied here (the 1.85:1 restyle bug).
         super().configure(text=self._text, image=self._image_for(self._state_key()), compound="center", fg=self._fg, font=self._font, activeforeground=self._fg)
         self._stale_images = {}  # widget now points at the new images
 
@@ -164,7 +164,7 @@ class RoundedButton(tk.Button):
         self._set_image("hover" if self._hover else "normal")
 
     def _on_resize(self, _e=None):
-        """Re-render when stretched, at widget size MINUS Tk's inset -- but never below the measured content size (R53: a too-short parent used to shrink the pill under its text, so the text spilled past the image)."""
+        """Re-render when stretched, at widget size MINUS Tk's inset -- but never below the measured content size."""
         w, h = self.winfo_width(), self.winfo_height()
         if w <= 1 or h <= 1: return
         if self._inset is None:
@@ -192,7 +192,7 @@ class RoundedButton(tk.Button):
             super().configure(merged)
         self._sync()
 
-    config = configure  # .config() must not bypass the override above
+    config = configure  # .config must not bypass the override above
 
 
 def rounded_button(parent, text="", **kw):

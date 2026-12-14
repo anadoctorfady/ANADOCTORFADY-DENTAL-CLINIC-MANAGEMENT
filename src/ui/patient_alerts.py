@@ -1,18 +1,18 @@
-"""Patient alert strip (Job 4, round 12).
+"""Patient alert strip (Job 4, ).
 
 Shown on the patient panel (clinical page AND patient form) when the
 selected patient has:
   (a) a drug allergy (patients.allergies) or current medication
       (patients.current_medications) -> RED strip;
-  (b) an unpaid balance (patient_totals()["remaining"] > 0) -> AMBER strip;
-  (c) a CREDIT balance (remaining < 0, round 38: advance payments --
+  (b) an unpaid balance (patient_totals["remaining"] > 0) -> AMBER strip;
+  (c) a CREDIT balance (remaining < 0, advance payments --
       the clinic owes the patient) -> TEAL strip. (b) and (c) are
       mutually exclusive by construction.
 All can show at once except (b)/(c). A clean patient shows nothing
 (strip hidden).
 
 Colours are deliberately far from the normal Warm Sand UI so the
-alerts cannot be missed. patient_alerts() is pure (no widgets) so
+alerts cannot be missed. patient_alerts is pure (no widgets) so
 tests can check the logic without a display.
 """
 import tkinter as tk
@@ -21,17 +21,17 @@ from src.config.strings import t
 from src.config.strings_r38 import r38_t
 from src.models.finance import patient_totals
 
-HEALTH_BG = "#DC2626"   # strong red
+HEALTH_BG = "#DC2626"  # strong red
 HEALTH_FG = "white"
 BALANCE_BG = "#F59E0B"  # strong amber
 BALANCE_FG = "#1F2937"
-CREDIT_BG = "#0F766E"   # round 38: teal — white on it is 5.47:1
+CREDIT_BG = "#0F766E"  # teal — white on it is 5.47:1
 CREDIT_FG = "white"
 
 
 def patient_alerts(patient, lang="en"):
     """List of (kind, message) for `patient` (dict-like row or None).
-    kind is "health", "balance" or "credit" (round 38). Empty = clean."""
+    kind is "health", "balance" or "credit". Empty = clean."""
     if not patient:
         return []
     out = []
@@ -58,8 +58,8 @@ def patient_alerts(patient, lang="en"):
 
 def make_alert_strip(parent):
     """Create the (initially hidden) strip; pack it into `parent`.
-    Returns the frame; its .lbl_health / .lbl_balance children hold
-    the two messages. Call refresh_alert_strip() on patient change."""
+    Returns the frame; its.lbl_health /.lbl_balance children hold
+    the two messages. Call refresh_alert_strip on patient change."""
     strip = tk.Frame(parent)
     strip.lbl_health = tk.Label(strip, bg=HEALTH_BG, fg=HEALTH_FG,
                                 font=("Segoe UI", 9, "bold"), wraplength=180,

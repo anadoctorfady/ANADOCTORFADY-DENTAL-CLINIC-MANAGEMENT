@@ -1,6 +1,6 @@
-"""Per-SESSION money for the unified clinical table (R24).
+"""Per-SESSION money for the unified clinical table.
 
-The R23 entry model stored per-TOOTH CUMULATIVE amounts and saved
+The entry model stored per-TOOTH CUMULATIVE amounts and saved
 only the increase over the bucket (clinical_finance.add_fin's
 delta guard). That conflates a SESSION's amounts with the BUCKET's
 cumulative: a session's Paid legitimately EXCEEDS its own Total
@@ -16,7 +16,6 @@ from datetime import datetime
 from src.models.database import get_connection, init_db
 from src.models.finance_totals import converted_amounts
 from src.models.currency import default_currency
-
 
 def _rows(fid, exclude=()):
     """All financial row dicts of one patient minus `exclude` ids."""
@@ -48,7 +47,7 @@ def payment_cap(fid, new_total, exclude_financial_ids=()):
 
 
 def validate(fid, total, paid, exclude_financial_ids=()):
-    """(ok, cap): ok iff total >= 0 and 0 <= paid <= cap + 1e-9. Round 38: with patient CREDIT (advance payments) the raw cap is
+    """(ok, cap): ok iff total >= 0 and 0 <= paid <= cap + 1e-9. with patient CREDIT (advance payments) the raw cap is
     legitimately negative -- the credit already covers the session,
     so Paid 0 must pass and the payable bound is max(cap, 0); extra
     cash goes through the standalone payment entry, never a session
@@ -59,14 +58,14 @@ def validate(fid, total, paid, exclude_financial_ids=()):
 
 def _insert_money(conn, fid, visit_date, tooth_key, total, paid,
                   currency, rate, rate_date, base, doctor, entered_by,
-                  row_kind="session", note=""):
+                  row_kind="session", note="", queue=True):
     """INSERT one financials row on `conn` + queue it for sync,
     EXACTLY as database.save_financial does (same columns, *_syp
     conversion, center_id from settings, updated_at now,
     queue_synced_row) but return cur.lastrowid -- save_financial
     returns only (total_syp, paid_syp), so the insert is mirrored
     here for the id. ValueError: foreign currency, no rate.
-    Round 38: row_kind/note ride along ('payment' = standalone)."""
+    row_kind/note ride along ('payment' = standalone)."""
     base = base or default_currency()
     total = float(total); paid = float(paid)
     if currency == base:
@@ -87,8 +86,9 @@ def _insert_money(conn, fid, visit_date, tooth_key, total, paid,
                  rate_date, total_syp, paid_syp, total_syp - paid_syp, doctor,
                  entered_by, center_id, datetime.now().isoformat(), row_kind, note))
     rid = cur.lastrowid
-    from src.models.finance_sync import queue_synced_row
-    queue_synced_row(conn, "financials", rid)
+    if queue:  # bulk import defers queueing past its commit
+        from src.models.finance_sync import queue_synced_row
+        queue_synced_row(conn, "financials", rid)
     return rid
 
 
@@ -97,8 +97,8 @@ def save_session_money(fid, visit_date, tooth_key, total, paid,
                        base=None, doctor=None, entered_by=None, note=""):
     """Save ONE session's money as its own financial row (tooth_key
     = normalised bucket string, "" = general); the new row id, or
-    None when total == 0 and paid == 0. Caller validate()s first.
-    Round 40: `note` (the entry's payment note) rides along."""
+    None when total == 0 and paid == 0. Caller validates first.
+    `note` (the entry's payment note) rides along."""
     if float(total) == 0 and float(paid) == 0:
         return None
     init_db()

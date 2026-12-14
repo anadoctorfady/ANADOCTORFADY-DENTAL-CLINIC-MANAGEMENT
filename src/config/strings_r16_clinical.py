@@ -1,10 +1,10 @@
-"""Round 16 clinical strings (2026-11-11).
+"""clinical strings.
 
 One save button, Health-panel diseases line, chart treated-tooth
 legend, right-panel detail dialogs, one-line patient header. ONLY EN
-and AR dicts + the r16_t() reader -- nothing else. The coordinator
-merges these into src.config.strings (t()) later; UI code reads them
-via r16_t(), which prefers these dicts and falls back to t(), so the
+and AR dicts + the r16_t reader -- nothing else. The coordinator
+merges these into src.config.strings (t) later; UI code reads them
+via r16_t, which prefers these dicts and falls back to t, so the
 UI is correct before and after wiring. Every key needs EN + AR.
 Placeholders: {age}, {n}, {date}, {what}, {paid}, {total}, {pid},
 {doctor}, {drugs}, {drug}, {dose}, {freq}.
@@ -43,6 +43,6 @@ AR = {
 
 
 def r16_t(key, lang="en"):
-    """Round-16 string: prefer this module's dicts, then EN, then t()."""
+    """Round-16 string: prefer this module's dicts, then EN, then t."""
     d = AR if lang == "ar" else EN
     return d.get(key) or EN.get(key) or t(key, lang)

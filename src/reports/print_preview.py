@@ -1,4 +1,4 @@
-"""Print preview window (round 16, worker C; r18 invoice; r24 referral).
+"""Print preview window (worker C; r18 invoice; r24 referral).
 
 show_print_preview(parent, title, build_pdf_fn, lang): build_pdf_fn(lang)
 -> pathlib.Path to a PDF in the requested single language (the app
@@ -6,7 +6,7 @@ language by default). The preview opens BEFORE anything is saved or
 printed and offers Print (system print), Save PDF and Cancel. No PDF
 renderer: the preview shows the report's plain-text content — via the
 optional preview_text(lang) callable, else extraction from the PDF
-itself. `header_extra(win)` (round 18): a caller's extra control row
+itself. `header_extra(win)`: a caller's extra control row
 under the language row (the invoice's Detailed / Summary). <200 lines.
 """
 import tkinter as tk
@@ -41,7 +41,7 @@ class PrintPreview(tk.Toplevel):
                            bg=th["bg"], fg=th["text"], selectcolor=th["card"],
                            command=self._on_lang).pack(side="left", padx=6)
         if header_extra is not None:
-            header_extra(self)  # round 18: caller's extra control row
+            header_extra(self)  # caller's extra control row
         self.info = tk.Label(self, bg=th["bg"], fg=th["muted"], font=("Segoe UI", 9))
         self.info.pack(fill="x", padx=12)
         # Buttons FIRST (side=bottom) or the text frame squeezes them.
@@ -54,7 +54,7 @@ class PrintPreview(tk.Toplevel):
                        fg=th_btn, command=self._on_save).pack(side="left", padx=6)
         rounded_button(btns, text=pp_t("pp.cancel", self.lang_var.get()), bg=th["muted"],
                        fg=th_btn, command=self.destroy).pack(side="right")
-        # R57 (Section B): centre logo above the text when set (None, nothing packed, when unset).
+        # (Section B): centre logo above the text when set (None, nothing packed, when unset).
         from src.reports.preview_logo import preview_logo_label
         self.logo_label = preview_logo_label(self)
         wrap = tk.Frame(self, bg=th["bg"]); wrap.pack(fill="both", expand=True, padx=12, pady=6)
@@ -92,7 +92,7 @@ class PrintPreview(tk.Toplevel):
         lines = [f"{pp_t('pp.build_failed', lang)} {err}"] if err else self._lines(lang)
         self.text.configure(state="normal"); self.text.delete("1.0", tk.END)
         self.text.insert("1.0", "\n".join(lines))
-        # R54 (Section E): the leading non-empty run is the header block
+        # (Section E): the leading non-empty run is the header block
         # (clinic name + centre contact) -- centre it, bold, like the PDF.
         self.text.tag_configure("head", font=("Segoe UI", 11, "bold"), justify="center")
         _n = 0
@@ -111,7 +111,7 @@ class PrintPreview(tk.Toplevel):
         if not self.pdf_path: return
         status, msg = print_pdf_file(self.pdf_path); lang = self.lang_var.get()
         if status == "ok":
-            messagebox.showinfo(pp_t("pp.print_done", lang), Path(self.pdf_path).name); self.destroy()  # R25: file NAME only, never the storage path
+            messagebox.showinfo(pp_t("pp.print_done", lang), Path(self.pdf_path).name); self.destroy()  # file NAME only, never the storage path
         elif status == "no-printer":
             messagebox.showwarning(pp_t("pp.print_failed", lang), pp_t("pp.no_printer", lang))
         else:
@@ -126,7 +126,7 @@ class PrintPreview(tk.Toplevel):
             out = save_pdf_copy(self.pdf_path, dest_path=dest)
         except Exception as e:
             messagebox.showerror(pp_t("pp.print_failed", lang), str(e)); return
-        messagebox.showinfo(pp_t("pp.saved", lang), Path(out).name); self.destroy()  # R25: file NAME only, never the storage path
+        messagebox.showinfo(pp_t("pp.saved", lang), Path(out).name); self.destroy()  # file NAME only, never the storage path
 
 
 def show_print_preview(parent, title, build_pdf_fn, lang="en",
@@ -157,7 +157,7 @@ def open_patient_preview(app):
 
 
 def open_invoice_preview(app, parent=None):
-    """Round 18 (item 8): invoice preview — round-16 preview + a
+    """invoice preview — round-16 preview + a
     Detailed / Summary choice row (header_extra); temp folder."""
     import tempfile
     from src.config.strings_r18_invoice import inv_t
@@ -182,7 +182,7 @@ def open_invoice_preview(app, parent=None):
 
 
 def open_referral_preview(app, referral_id, parent=None):
-    """Round 24 (item 1): referral preview — the round-16 preview
+    """referral preview — the round-16 preview
     flow (language defaults to the app language; Print / Save PDF /
     Cancel); temp folder until Save/Print. None for an unknown id."""
     import tempfile

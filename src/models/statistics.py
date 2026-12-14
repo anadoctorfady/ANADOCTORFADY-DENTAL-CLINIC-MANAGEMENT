@@ -1,8 +1,8 @@
-"""Statistics dashboard data (Round 49, Section G).
+"""Statistics dashboard data (Section G).
 
 Treatments come from the UNIFIED session store: for every patient
 with clinical/financial rows in the period, history_money
-.session_rows() yields one session per (visit_date, tooth set) with
+.session_rows yields one session per (visit_date, tooth set) with
 its joined procedure text and its base-currency session total
 (converted_amounts). A session's procedure text may join several
 procedures with " | " — the whole text is ONE treatment group.
@@ -12,12 +12,12 @@ most common original casing seen for that group.
 
 EMPTY-PROCEDURE DECISION: sessions whose procedure text is empty
 are SKIPPED in both treatment charts (they name no treatment),
-but their money still counts in period_summary()/monthly_series()
+but their money still counts in period_summary/monthly_series
 income, because those reuse the finance aggregations over ALL
 financial rows. No "Unspecified" bucket is drawn.
 
 Money is NEVER re-implemented here: period figures come from
-finance_totals.flexible_totals() with every component included
+finance_totals.flexible_totals with every component included
 (the SETTLED rule: total expenses INCLUDE salaries; lab is a cost
 too, so expenses_total = operating + salaries + lab and
 net = income - expenses_total, identical to flexible_totals'
@@ -74,7 +74,7 @@ def _groups(date_from, date_to):
     the period's sessions; empty-procedure sessions skipped."""
     counts = Counter(); income = defaultdict(float); casings = {}
     for s in _sessions(date_from, date_to):
-        # R55: flatten to one line BEFORE grouping -- a procedure
+        # flatten to one line BEFORE grouping -- a procedure
         # text can carry a newline from its multi-line entry field,
         # and the same treatment typed with/without one is one
         # group (draw_hbars flattens again as a belt-and-braces).

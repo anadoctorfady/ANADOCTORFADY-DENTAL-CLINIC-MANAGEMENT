@@ -1,4 +1,4 @@
-"""Round 59: owner-ordered template additions + EN fix.
+"""user-ordered template additions + EN fix.
 
 Seeds in specialties.json / phrases_seed.json: the كهلي EN is now
 "chronic periodontitis" (was the round-58 inferred "Geriatric

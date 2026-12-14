@@ -1,14 +1,14 @@
-"""Round 24 (item 1): patient referral PDF — the printed form of
-a referrals row (round 19): clinic header, patient + file number,
+"""patient referral PDF — the printed form of
+a referrals row: clinic header, patient + file number,
 referral date, referring doctor (from_user), referred-to doctor
 (to_doctor), the reason / notes (template text included), and a
 signature space for the referring doctor.
 
-Conventions follow invoice_pdf.py / pdf_common.py (round 21/23):
+Conventions follow invoice_pdf.py / pdf_common.py (/23):
 the clinic name ALONE on top at 18pt centred when set -- otherwise
-the referral title itself is the header (report_header()'s own
+the referral title itself is the header (report_header's own
 fallback is the *patient report* title, so the invoice-style
-header is used here); the footer is pdf_common.footer_block():
+header is used here); the footer is pdf_common.footer_block:
 report line + doctor-signature space + the app name exactly
 once at 7pt in the corner, NO sadaqah sentence. Single language
 per document (`lang`); Arabic is shaped via src.utils.arabic.ar
@@ -27,7 +27,7 @@ from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer,
                                 Table, TableStyle, HRFlowable)
 from src.config.strings_r19_referral import tr
 from src.reports.pdf_styles import styles, IOS, FONT_EN_B, FONT_AR_B
-from src.reports.centre_logo import logo_header_flowables
+from src.reports import print_header as _ph
 from src.reports.pdf_common import (reports_dir, footer_block, name_value,
                                     name_style, APP_LINE, clinic_name as _clinic_setting)
 from src.utils.arabic import ar, has_arabic
@@ -80,10 +80,8 @@ def _header(st, lang, clinic):
     head_st = ParagraphStyle("RefHead", parent=st["title_en"],
                              fontName=_fnt, fontSize=18,
                              textColor=HexColor("#1C1C1E"),
-                             alignment=TA_CENTER)
-    from src.reports.centre_contact import centre_contact_flowables
-    return logo_header_flowables() + [Paragraph(_txt, head_st)] \
-        + centre_contact_flowables(st) + [
+                             alignment=_ph.line_align("clinic"))
+    return _ph.header_flowables(st, Paragraph(_txt, head_st)) + [
             HRFlowable(width="100%", thickness=1.2, color=IOS["primary"],
                        spaceAfter=6)]
 
@@ -107,11 +105,11 @@ def referral_preview_lines(patient, referral, lang="en", clinic_name=None):
     p, r = patient or {}, referral or {}
     clinic = _clinic(clinic_name)
     note = str(r.get("note") or "").strip()
-    # R54 (Section E): the preview shows the same centre-contact
+    # (Section E): the preview shows the same centre-contact
     # block as the PDF header (only the fields the centre set).
-    from src.reports.centre_contact import centre_contact_lines
-    _contact = [v for v in centre_contact_lines() if v]
-    lines = ([clinic] + _contact + [""] if clinic else _contact) + [
+    from src.reports.header_layout import preview_header_lines
+    _head = preview_header_lines(clinic)
+    lines = (_head + [""] if clinic else _head) + [
         tr("refer.pdf_title", lang),
         f"{tr('refer.pdf_patient', lang)}: {p.get('full_name', '')}",
         f"{tr('refer.pdf_file', lang)}: {p.get('file_number', '')}",
@@ -141,7 +139,7 @@ def build_referral_pdf(patient, referral, lang="en", clinic_name=None,
     st = styles()
     story = _header(st, lang, clinic)
     _lab = lambda k: ar(tr(k, "ar")) if _ar else tr(k, "en")  # noqa: E731
-    # Round 25: values (the patient name above all) follow the shared
+    # values (the patient name above all) follow the shared
     # name rule -- Arabic reshaped in EN and AR documents alike, with
     # the value's own-script font (name_style) at each cell.
     _val = lambda v: name_value(v)  # noqa: E731
@@ -182,7 +180,7 @@ def build_referral_pdf(patient, referral, lang="en", clinic_name=None,
     _nst = (st["normal_ar"] if has_arabic(note) else st["normal_en"]) if note else _nv
     story.append(_P(_val(note) if note else _lab("refer.pdf_no_note"), _nst))
     # footer_block: report line + signature space for the doctor +
-    # the app name once at 7pt (round 21/23 rules; no sadaqah line).
+    # the app name once at 7pt (/23 rules; no sadaqah line).
     story += footer_block(st, lang, False, user_name)
     doc.build(story)
     return str(out)

@@ -58,8 +58,8 @@ def styles():
             fontName=FONT_EN_B, fontSize=8.5, textColor=white),
         "cell_bold_ar": ParagraphStyle('CB_AR', parent=s['Normal'],
             fontName=FONT_AR_B, fontSize=8.5, textColor=white, alignment=TA_CENTER),
-        # Round 37 (owner decision 2026-11-21): the footer `small`
-        # style is 8pt (was 7pt through round 36) so the 7pt app-name
+        # the footer `small`
+        # style is 8pt (was 7pt through ) so the 7pt app-name
         # footer line is the UNIQUE smallest text in every document.
         "small": ParagraphStyle('S', parent=s['Normal'], fontName=FONT_EN,
             fontSize=8, textColor=IOS["muted"], alignment=TA_CENTER),

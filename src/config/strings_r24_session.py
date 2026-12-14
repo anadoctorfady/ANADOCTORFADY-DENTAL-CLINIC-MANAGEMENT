@@ -1,8 +1,8 @@
-"""Round 24 strings: the unified clinical (session) table.
+"""the unified clinical (session) table.
 
-EN + AR dicts, merged into src.config.strings (t()) by strings.py;
-sess_t() is the local reader (same pattern as r16_t): prefer these
-dicts, then EN, then t(). Placeholders: {date}, {tooth}, {paid},
+EN + AR dicts, merged into src.config.strings (t) by strings.py;
+sess_t is the local reader (same pattern as r16_t): prefer these
+dicts, then EN, then t. Placeholders: {date}, {tooth}, {paid},
 {cap}, {total}, {remaining}, {fields}.
 """
 from src.config.strings import t
@@ -47,6 +47,6 @@ AR = {
 
 
 def sess_t(key, lang="en"):
-    """Round-24 session string: this module first, then t()."""
+    """Round-24 session string: this module first, then t."""
     d = AR if lang == "ar" else EN
     return d.get(key) or EN.get(key) or t(key, lang)

@@ -1,4 +1,4 @@
-"""Single-language prescription PDF for the direct-print flow (round 16).
+"""Single-language prescription PDF for the direct-print flow.
 
 build_rx_pdf(patient, rx, items, lang) -> pathlib.Path.
 Rules: ONE language only (the app language -- no mixed EN+AR labels);
@@ -21,7 +21,7 @@ from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer,
 from src.config.settings import REPORTS
 from src.config.strings_r16_rx import rx16_t
 from src.models.database import get_setting
-from src.reports.centre_logo import logo_header_flowables
+from src.reports import print_header as _ph
 from src.reports.pdf_common import name_value
 from src.reports.pdf_styles import FONT_AR, FONT_AR_B, FONT_EN, FONT_EN_B
 from src.utils.arabic import ar
@@ -46,7 +46,7 @@ def _is_shaped(text):
 
 # Printable ASCII: exactly the range Helvetica covers and the Arabic
 # font does NOT (verified cmap: NotoNaskhArabic has NO Latin letters
-# and no - / | ( ) -- round 19). Any such run inside an Arabic-font
+# and no - / | -- ). Any such run inside an Arabic-font
 # paragraph vanished from the rendered page while pdftotext still
 # extracted it, so the round-16 text tests passed on a broken PDF.
 _LATIN_RUN = re.compile(r"[\x20-\x7e]+")
@@ -80,11 +80,11 @@ def _para(text, lang, size=9, bold=False, align=TA_LEFT, color=BLACK,
     """Single-language paragraph. Shaping follows the CONTENT, not
     the UI language (an Arabic instruction in an EN report still
     needs shaping + the Arabic font, or it prints disconnected).
-    Arabic segments are reshaped (ar()); Latin segments are NEVER
+    Arabic segments are reshaped (ar); Latin segments are NEVER
     reshaped and, inside an Arabic-font paragraph, are wrapped in a
     Helvetica <font> tag -- NotoNaskhArabic has no Latin glyphs, so
     unwrapped Latin (ANADOCTORFADY, the doctor, dates, notes) was
-    silently missing from the printed AR prescription (round 19)."""
+    silently missing from the printed AR prescription."""
     text = _xml_escape(str(text or ""))
     has_ar = _has_arabic(text)
     if reshape is None:
@@ -114,7 +114,7 @@ def build_rx_pdf(patient, rx, items, lang="en", clinic_name=None,
             clinic_name = ""
     # A stored "ANADOCTORFADY" is the old seed, not a clinic name
     # (printing it on top AND in the footer would print it twice):
-    # treat it as unset (same rule as pdf_common.clinic_name()).
+    # treat it as unset (same rule as pdf_common.clinic_name).
     clinic_name = str(clinic_name or "").strip()
     if clinic_name.upper() == "ANADOCTORFADY":
         clinic_name = ""
@@ -127,14 +127,12 @@ def build_rx_pdf(patient, rx, items, lang="en", clinic_name=None,
                             bottomMargin=12 * mm, leftMargin=12 * mm,
                             rightMargin=12 *mm, title=f"ANADOCTORFADY Prescription - {name}")
     L = lambda k: rx16_t(k, lang)  # noqa: E731
-    story = logo_header_flowables()  # R30: centred logo above the clinic name; [] when unset
-    # Round 21: clinic name ALONE on top (18pt, black); no clinic name: the heading IS the header (18pt). App name: footer only. R52: centre contact lines (address/mobile/landline) sit under the name, above the rule -- only the fields the centre set.
-    from src.reports.centre_contact import centre_contact_lines
-    _contact = [_para(v, lang, size=10, align=TA_CENTER) for v in centre_contact_lines() if v]
-    if clinic_name:
-        story.append(_para(clinic_name, lang, size=18, bold=True, align=TA_CENTER)); story += _contact
-    else:
-        story.append(_para(L("rx.pdf_heading"), lang, size=18, bold=True, align=TA_CENTER)); story += _contact
+    # H: per-line header layout (position + beside previous).
+    from src.reports.pdf_styles import styles as _styles
+    _al = _ph.line_align("clinic")
+    _head = clinic_name or L("rx.pdf_heading")
+    story = _ph.header_flowables(
+        _styles(), _para(_head, lang, size=18, bold=True, align=_al))
     story.append(HRFlowable(width="100%", thickness=1.2, color=BLACK, spaceAfter=4))
     if clinic_name: story.append(_para(L("rx.pdf_heading"), lang, size=13, bold=True, align=TA_CENTER))
     story.append(Spacer(1, 4 * mm))
@@ -178,19 +176,19 @@ def build_rx_pdf(patient, rx, items, lang="en", clinic_name=None,
     if r.get("notes"):
         # Raw logical text: _para shapes the Arabic label/body and
         # wraps any Latin body in Helvetica (a Latin note used to
-        # vanish from the AR printout -- round 19).
+        # vanish from the AR printout -- ).
         story.append(_para(f"{L('rx.pdf_notes')}: {r['notes']}", lang))
         story.append(Spacer(1, 3 * mm))
     story.append(Spacer(1, 6 * mm))
     story.append(HRFlowable(width="100%", thickness=0.5, color=RULE))
     issued = (f"{L('rx.pdf_issued')}: {datetime.now():%Y-%m-%d %H:%M} | "
               f"{L('rx.pdf_by')}: {r.get('doctor', '')} | ANADOCTORFADY")
-    story.append(_para(issued, lang, size=8, align=TA_CENTER))  # R37: 8pt (was 7pt, owner 2026-11-21) so the 7pt app line stays uniquely smallest
-    # Round 23 (item 5): no developer dedication line in print.
+    story.append(_para(issued, lang, size=8, align=TA_CENTER))  # 8pt (was 7pt, user ) so the 7pt app line stays uniquely smallest
+    # no developer dedication line in print.
     story.append(Spacer(1, 10 * mm))
     story.append(_para("___________________________", lang, size=8, align=TA_CENTER))
     story.append(_para(L("rx.pdf_signature"), lang, size=8, align=TA_CENTER))
-    # Round 21/31: app name only here -- very bottom, 7pt, in the
+    # /31: app name only here -- very bottom, 7pt, in the
     # trailing corner (right EN / left AR), with a >=14mm clear gap
     # below the signature (17mm spacer + paragraph leading).
     story.append(Spacer(1, 17 * mm))

@@ -1,5 +1,5 @@
-"""Round 24: Save-session handler for the unified clinical table
-(helpers: clinical_session_store.py). Round 40 (item 1): the
+"""Save-session handler for the unified clinical table
+(helpers: clinical_session_store.py). the
 unified entry is the ONE payment place — the money flow (split
 plan/store + pure advance) lives in clinical_money_flow.py.
 

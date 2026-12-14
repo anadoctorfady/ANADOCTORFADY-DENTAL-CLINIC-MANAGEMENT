@@ -1,7 +1,7 @@
 """Users tab: user management (create / list / delete).
 Local clinic.db first, then the sync server (POST /users) when a sync
 URL is set. The tab is HIDDEN without the users.manage permission
-(round 21 item 10: admin by default, or an admin-granted extra
+(admin by default, or an admin-granted extra
 permission from this tab's permission tree). Center is server-side
 only - local rows are shown with this device's center."""
 import tkinter as tk
@@ -22,7 +22,7 @@ class UsersTab(tk.Frame):
         th = current(); super().__init__(parent, bg=th["bg"], **kw)
         self.app = app
         self.lang = getattr(app, "lang", "en") or "en"
-        # R52: the page SCROLLS (scroll_page.py scaffold, the Settings/Statistics pattern).
+        # the page SCROLLS (scroll_page.py scaffold, the Settings/Statistics pattern).
         from src.ui.scroll_page import make_scroll_page
         _sc, host = make_scroll_page(self, th["bg"])
         self._scroll = _sc
@@ -30,7 +30,7 @@ class UsersTab(tk.Frame):
                  font=("Segoe UI", 11, "bold")).pack(anchor="w", padx=10, pady=(8, 2))
         tk.Label(host, text=t("users.subtitle", self.lang),
                  bg=th["bg"], fg=th["muted"], justify="left").pack(anchor="w", padx=10)
-        # Round 16: create form is NARROW (anchor="w", entries width 12) so the permissions tree gets the space.
+        # create form is NARROW (anchor="w", entries width 12) so the permissions tree gets the space.
         cf = RoundedFrame(host, bg=th["panel"], border=th["border"], title=t("users.create_frame", self.lang), title_fg=th["text"]); cf.pack(anchor="w", padx=10, pady=8); cf = cf.inner
         self.e_name = RoundedEntry(cf, width=12); self.e_name.grid(row=0, column=1, padx=4, pady=4)
         self.e_pw = RoundedEntry(cf, width=12, show="•"); self.e_pw.grid(row=0, column=3, padx=4, pady=4)
@@ -47,7 +47,7 @@ class UsersTab(tk.Frame):
                  bg=th["panel"], fg=th["muted"]).grid(row=2, column=2, columnspan=3, sticky="w", padx=6)
         rounded_button(cf, text=t("users.create_btn", self.lang), bg=th["accent"], fg="white", relief="flat",
                   command=self.create).grid(row=3, column=0, columnspan=2, pady=6, sticky="w", padx=6)
-        # Round 16: list (narrow, 2-3 names + wheel) and permissions tree share one row — list docks left, tree takes the rest so it is fully visible, not clipped.
+        # list (narrow, 2-3 names + wheel) and permissions tree share one row — list docks left, tree takes the rest so it is fully visible, not clipped.
         mid = tk.Frame(host, bg=th["bg"]); mid.pack(fill="both", expand=True, padx=10, pady=8)
         lf = RoundedFrame(mid, bg=th["panel"], border=th["border"], title=t("users.list_frame", self.lang), title_fg=th["text"]); lf.pack(side="left", fill="y"); lf = lf.inner
         bf = tk.Frame(lf, bg=th["panel"]); bf.pack(side="bottom", fill="x", pady=(6, 0))
@@ -83,7 +83,7 @@ class UsersTab(tk.Frame):
                 iid = f"p:{key}"
                 self._perm_items[key] = iid
                 self.perm_tree.insert(gid, "end", iid=iid, text=f"☐ {perm_label(key, self.lang)}")
-        # Round 16: tall enough for EVERY group + permission row, so the tree is fully visible with no vertical scrolling at all.
+        # tall enough for EVERY group + permission row, so the tree is fully visible with no vertical scrolling at all.
         self.perm_tree.configure(height=len(self._perm_items) + len(PERM_GROUPS))
     def _perm_selected_user(self):
         sel = self.tree.selection()
@@ -100,7 +100,7 @@ class UsersTab(tk.Frame):
             self.perm_tree.item(iid, text=f"{mark} {perm_label(key, self.lang)}")
     def _toggle_perm(self, name, key):
         """Flip one extra grant for `name`; persists to user_grants.
-        Grant EDITING stays admin-role-only in round 21 (a users.manage delegate manages users; only admin grants)."""
+        Grant EDITING stays admin-role-only in (a users.manage delegate manages users; only admin grants)."""
         if get_current_role() != "admin" or not name or key not in self._perm_items:
             return False
         if key in get_user_grants(name):
@@ -118,14 +118,14 @@ class UsersTab(tk.Frame):
         if name:
             self._toggle_perm(name, iid[2:])
     def _shown(self):
-        """True if the tab is currently visible. (nb.tabs() also lists
+        """True if the tab is currently visible. (nb.tabs also lists
         hidden tabs, so the tab's state is the reliable check.)"""
         try:
             return self.master.tab(self, "state") != "hidden"
         except tk.TclError:
             return False  # never added yet
     def refresh(self):
-        """Show the tab + list only with users.manage (R21 item 10)."""
+        """Show the tab + list only with users.manage."""
         nb = self.master
         if not has_perm(get_current_user(), "users.manage", get_current_role()):
             if self._shown(): nb.hide(self)
@@ -136,7 +136,7 @@ class UsersTab(tk.Frame):
         for i in self.tree.get_children(): self.tree.delete(i)
         center = get_setting("sync_center_id", "main") or "main"
         for u, r in list_users(): self.tree.insert("", "end", values=(u, r, center))
-        self._load_perms(); zebra_tree(self.tree)  # R21 item 6
+        self._load_perms(); zebra_tree(self.tree)
     def _say(self, title, text, error=False):
         self.note.config(text=text, fg="#EF4444" if error else current()["muted"])
         (messagebox.showerror if error else messagebox.showinfo)(title, text)

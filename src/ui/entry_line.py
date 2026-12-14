@@ -1,4 +1,4 @@
-"""Round 58 section B: one-line clinical entry composition.
+"""section B: one-line clinical entry composition.
 
 A clinical entry field holds ONE line per tooth: the selected tooth
 numbers form the line's HEAD (comma-joined, each at most once),

@@ -1,4 +1,4 @@
-"""Round 39: client-side delta-sync watermarks.
+"""client-side delta-sync watermarks.
 
 One row per (server_url, center_id, table): the highest server
 `seq` this client has been served for that table, plus the
@@ -15,7 +15,7 @@ absorb_response REPLACES the stored watermarks with the response's
 values instead of max-merging — the response to a mismatched
 request is a full pull, and max-merging would keep stale high
 watermarks from the old server and starve the client forever.
-Against a pre-R39 server the response carries no server_id at all:
+Against a pre-server the response carries no server_id at all:
 absorb_response stores nothing and every pull stays a full pull,
 exactly the old behaviour."""
 TABLES = ("patients", "visits", "financials", "employees", "referrals")
@@ -56,7 +56,7 @@ def request_params(conn, server_url, center_id):
 
 def absorb_response(conn, server_url, center_id, res):
     """Store watermarks from a pull response. True when the response
-    carried delta state (R39 server); False for a legacy server, in
+    carried delta state; False for a legacy server, in
     which case nothing is stored."""
     sid = res.get("server_id") if isinstance(res, dict) else None
     marks = res.get("watermarks") if isinstance(res, dict) else None

@@ -1,12 +1,12 @@
-"""Public `stats` node in Firebase (R63, owner order 2026-12-03): totals
-the owner reads straight from the console — no export, no script.
+"""Public `stats` node in Firebase: totals
+the user reads straight from the console — no export, no script.
 
 Written ONLY after a successful main installs-record send, and ONLY
 then: counters on the install's FIRST successful send (local flag
 `telemetry_stats_counted`, set after the batch, never again), `last_send`
 on EVERY successful send. Counters use the REST ServerValue.increment
 mechanism, verified from Firebase's own REST docs ("Server Values"):
-PUT {" .sv": {"increment": 1}} to <url>/stats/<path>.json — atomic on
+PUT {".sv": {"increment": 1}} to <url>/stats/<path>.json — atomic on
 the server, creates the node at 1 when absent. No read is ever done
 (the app has no read permission), so a read-modify-write is impossible
 here by design. Stats writes are BEST-EFFORT: every failure is swallowed

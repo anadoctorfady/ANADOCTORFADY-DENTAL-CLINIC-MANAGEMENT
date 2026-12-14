@@ -1,9 +1,9 @@
 """Appointments tab: month calendar (right), weekdays (left),
 time slots 08:00-23:59, booking form, appointments table. <200 lines.
-Custom grid in calendar_grid.py - no tkcalendar dependency. Round 24:
-attendance has its OWN column (round 18 appended it to the name cell,
+Custom grid in calendar_grid.py - no tkcalendar dependency.
+attendance has its OWN column (appended it to the name cell,
 where a long name pushed it past the column edge - invisible);
-all three states are coloured via row tags (see load() / ATT_FG)."""
+all three states are coloured via row tags (see load / ATT_FG)."""
 import tkinter as tk
 from tkinter import ttk, messagebox
 from datetime import date, datetime
@@ -17,7 +17,7 @@ from src.ui.quickbook import attach_quickbook, refresh_quickbook
 
 COLUMNS = [("file", 55), ("name", 170), ("date", 95), ("time", 65),
            ("reason", 240), ("status", 80), ("attendance", 115)]
-# Headings are single-language via t("appt.col_<id>") in _table().
+# Headings are single-language via t("appt.col_<id>") in _table.
 # Attendance tag foregrounds (finance-vetted hues): >=4.5:1 on the tree panel AND both zebra backgrounds, both modes.
 ATT_FG = {False: {"absent": "#991B1B", "late": "#9A3412", "attended": "#065F46"}, True: {"absent": "#F87171", "late": "#FB923C", "attended": "#34D399"}}
 
@@ -25,11 +25,11 @@ ATT_FG = {False: {"absent": "#991B1B", "late": "#9A3412", "attended": "#065F46"}
 class AppointmentsTab(tk.Frame):
     def __init__(self, parent, app, **kw):
         th = current(); _defer = kw.pop("defer_load", False); super().__init__(parent, bg=th["bg"], **kw)
-        self.app = app; self._needs_load = _defer  # R24 item 8: shell defers the data load
+        self.app = app; self._needs_load = _defer  # shell defers the data load
         self.lang = getattr(app, "lang", "en") or "en"
         self.selected_date = date.today()
         self.selected_time = "10:00"
-        self._scroll_page, self._body = make_scroll_page(self, th["bg"])  # R53: the whole page rides a vertical scroll page (Settings/Users scaffold): however tall the mid section renders at the active font/DPI, the table below stays reachable instead of being squeezed to zero height.
+        self._scroll_page, self._body = make_scroll_page(self, th["bg"])  # the whole page rides a vertical scroll page (Settings/Users scaffold): however tall the mid section renders at the active font/DPI, the table below stays reachable instead of being squeezed to zero height.
         top = RoundedFrame(self._body, bg=th["panel"], border=th["border"])
         top.pack(fill="x", padx=10, pady=(8, 4)); top = top.inner
         tk.Label(top, text=t("appt.title", self.lang), bg=th["panel"], fg=th["accent"],
@@ -44,7 +44,7 @@ class AppointmentsTab(tk.Frame):
         self.cal = MonthCalendar(mid, on_select=self._on_pick_day, lang=self.lang)
         self.cal.pack(side="right", fill="both", expand=True, padx=(4, 0))
         self._booking_row(th); self._table(th)
-        # R24 item 8: defer_load (shell only) waits for first Map; explicit load() stays safe anytime.
+        # defer_load (shell only) waits for first Map; explicit load stays safe anytime.
         if _defer: self.bind("<Map>", lambda _e: self.load() if self._needs_load else None, add="+")
         else: self.load()
 
@@ -59,7 +59,7 @@ class AppointmentsTab(tk.Frame):
                                   fg=th["text"], selectbackground=th["accent"],
                                   selectforeground="white", font=("Segoe UI", 10))
         for n in names: self.lb_days.insert("end", n)
-        _zebra_lb(self.lb_days); self.lb_days.pack(padx=6, pady=(0, 6))  # R24 zebra audit
+        _zebra_lb(self.lb_days); self.lb_days.pack(padx=6, pady=(0, 6))  # zebra audit
         self.lb_days.selection_set(date.today().weekday())
         self.lb_days.bind("<<ListboxSelect>>", self._on_weekday)
 
@@ -74,7 +74,7 @@ class AppointmentsTab(tk.Frame):
                                    selectforeground="white", font=("Segoe UI", 10))
         self.slots = time_slots()
         for s in self.slots: self.lb_slots.insert("end", s)
-        _zebra_lb(self.lb_slots); self.lb_slots.pack(side="left", padx=(2, 0), pady=(0, 6))  # R24 zebra audit
+        _zebra_lb(self.lb_slots); self.lb_slots.pack(side="left", padx=(2, 0), pady=(0, 6))  # zebra audit
         sb = tk.Scrollbar(f, orient="vertical", command=self.lb_slots.yview)
         sb.pack(side="right", fill="y", pady=(0, 6))
         self.lb_slots.config(yscrollcommand=sb.set)
@@ -93,7 +93,7 @@ class AppointmentsTab(tk.Frame):
         self.e_reason = RoundedEntry(f, width=14); self.e_reason.pack(side="left", padx=4)
         rounded_button(f, text=t("appt.add", self.lang), bg=th["accent"],
                   fg="white", command=self.add).pack(side="left", padx=8)
-        # Quick-book on its OWN row (round 13: one row squeezed it to 1px).
+        # Quick-book on its OWN row (one row squeezed it to 1px).
         f2 = RoundedFrame(self._body, bg=th["panel"], border=th["border"])
         f2.pack(fill="x", padx=10, pady=(0, 4)); f2 = f2.inner
         attach_quickbook(self, f2, th)
@@ -191,8 +191,8 @@ class AppointmentsTab(tk.Frame):
                 r["appointment_date"], r["appointment_time"], r["reason"], translate_status(r["status"], self.lang), attendance_label(st, self.lang)), tags=tags)
             try: marked.add(date.fromisoformat(str(r["appointment_date"])[:10]))
             except Exception: pass
-        zebra_tree(self.tree)  # R21 item 6 (attendance fg tags keep precedence)
-        self.cal.begin_batch()  # R21 item 11: one calendar render per load
+        zebra_tree(self.tree)  # (attendance fg tags keep precedence)
+        self.cal.begin_batch()  # one calendar render per load
         self.cal.set_marked(marked); self.cal.set_day_status(days)
         self.cal.end_batch()
         p = getattr(self.app, "current_patient", None)

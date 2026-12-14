@@ -1,10 +1,10 @@
-"""Round 25 (item 2): multi-file scan upload batch logic.
+"""multi-file scan upload batch logic.
 
 Extracted from scans_tab.upload_image (that file is at the 200-line
 limit): copies EACH chosen file into the patient scans folder and
 registers it, with per-file failure isolation. Files whose extension
 is not a known scan/image type (not in IMAGE_EXTS / MESH_EXTS and
-not .dcm) are skipped with a reason instead of being registered as
+not.dcm) are skipped with a reason instead of being registered as
 "other". After the batch ONE summary messagebox is shown in the app
 language. Returns the last successfully saved path (str) or None."""
 import shutil
@@ -34,7 +34,15 @@ def upload_files(parent, patient_file, sources, current_user="",
     """Copy + register every file in `sources`. One bad file never
     blocks the rest. Shows one summary messagebox when the batch was
     not cancelled (sources non-empty). Returns last saved path/None."""
-    dest_dir = resolve_scans_dir() / str(patient_file)
+    from src.config import image_location as il
+    try:  # R78C: never recreate an empty folder on a missing disk
+        dest_dir = il.require_available()["scans"] / str(patient_file)
+    except il.ImageLocationUnavailable as e:
+        messagebox.showerror(
+            t("settings.images_missing_title", lang),
+            t("settings.images_missing", lang).format(path=e.path),
+            parent=parent)
+        return None
     dest_dir.mkdir(parents=True, exist_ok=True)
     added, skipped = [], []
     conn = get_connection()

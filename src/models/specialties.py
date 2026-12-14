@@ -40,7 +40,7 @@ def phrases_for(specialty_id, category):
     return []
 
 def all_phrases(category):
-    """COMBINED pool (Item 5, 2026-11-08): seed phrases for ONE category
+    """COMBINED pool (Item 5, ): seed phrases for ONE category
     from ALL 8 specialties merged, deduped, in specialty order. The
     specialty picker is gone, so the template picker searches this one
     pool instead of one specialty at a time. Returns [(en, ar)]."""

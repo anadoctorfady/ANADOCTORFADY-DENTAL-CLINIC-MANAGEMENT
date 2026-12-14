@@ -3,7 +3,7 @@
 Lives here, not settings_ui.py, because that file is at the 200-line
 limit. Functions take the SettingsTab instance (`tab`) and use its
 entry widgets (tab.rn_old / rn_new / rn_pw / pw_old / pw_new / pw_conf).
-Policy (owner): every user changes ONLY their own password; only the
+Policy (user): every user changes ONLY their own password; only the
 admin may change another user's password, and only via the server API;
 a username can be changed only by the admin.
 """
@@ -77,7 +77,7 @@ def change_password(tab):
 
 
 def change_finance_password(tab):
-    """Change the CURRENT user's OWN finance password (round 59).
+    """Change the CURRENT user's OWN finance password.
     The old password is the old FINANCE password when one is set,
     else the LOGIN password. Local change first, then the sync server
     when a sync URL is set (server login with the LOGIN password,
@@ -116,7 +116,7 @@ def change_finance_password(tab):
 def build_password_frames(tab, body, th):
     """Both password frames in the account tab: the login-password
     frame (unchanged from settings_ui.py) and the new Change Finance
-    Password frame (round 59) for the user's OWN finance password.
+    Password frame for the user's OWN finance password.
     The login-password field is only the sync-server token; when
     standalone it is ignored."""
     pf = RoundedFrame(body, bg=th["panel"], border=th["border"], title=t("settings.pw_frame", tab.lang), title_fg=th["text"]); pf.pack(fill="x", padx=10, pady=8); pf = pf.inner

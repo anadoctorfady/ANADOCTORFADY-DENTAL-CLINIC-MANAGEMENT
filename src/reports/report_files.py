@@ -1,4 +1,4 @@
-"""Round 16 worker C: saving + system printing of a generated PDF,
+"""worker C: saving + system printing of a generated PDF,
 plus best-effort PDF inspection (page count / text) for the print
 preview. Offline, no new dependencies. <200 lines.
 """
@@ -14,7 +14,7 @@ from src.utils.helpers import unique_report
 
 def save_pdf_copy(src, dest_path=None):
     """Copy a generated PDF to its final place: an exact dest_path,
-    or a unique ANADOCTORFADY_ name inside reports_dir()."""
+    or a unique ANADOCTORFADY_ name inside reports_dir."""
     src = Path(src)
     if dest_path:
         dst = Path(dest_path)
@@ -96,10 +96,10 @@ def extract_pdf_text(path):
                     .decode("unicode_escape")
             except Exception:
                 continue
-            # Round 19 hardening: this loop also matches byte runs
+            # hardening: this loop also matches byte runs
             # inside EMBEDDED FONT programs and CMap streams, which
             # used to reach the preview as control-character garbage
-            # (the owner's "unintelligible symbols" in both languages
+            # (the user's "unintelligible symbols" in both languages
             # on Windows, where pdftotext does not exist). Keep only
             # plausible text: fully printable and holding a letter.
             if txt.strip() and txt.isprintable() \

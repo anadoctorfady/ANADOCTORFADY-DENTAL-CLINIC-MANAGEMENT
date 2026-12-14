@@ -1,10 +1,10 @@
-"""Round 19 (item 11) referral strings: the "Refer patient"
+"""referral strings: the "Refer patient"
 button, the refer dialog (internal doctor selector / external
 name, templates note) and the Referrals history tab.
 
 Same pattern as strings_r18_patients.py: ONLY EN and AR dicts +
-a tiny tr() lookup; tr() reads this module first and falls back
-to t(), so labels render before and after the coordinator merges
+a tiny tr lookup; tr reads this module first and falls back
+to t, so labels render before and after the coordinator merges
 this module into src.config.strings. Every key needs EN + AR;
 each value is ONE language only (total language purity).
 {patient} is the open patient's full name, {fid} a file number.
@@ -28,7 +28,7 @@ EN = {
     'refer.col_to': 'Referred to',
     'refer.col_from': 'From',
     'refer.col_note': 'Note',
-    # Round 24 (item 1): referral printing -- dialog/section Print
+    # referral printing -- dialog/section Print
     # buttons, the saved confirmation, and the PDF/preview labels.
     'refer.print_btn': '🖨 Print referral',
     'refer.close_btn': 'Close',
@@ -78,7 +78,7 @@ AR = {
 
 
 def tr(key, lang="en"):
-    """Translated string for `key`: this module first, then t()."""
+    """Translated string for `key`: this module first, then t."""
     d = AR if lang == "ar" else EN
     if key in d:
         return d[key]

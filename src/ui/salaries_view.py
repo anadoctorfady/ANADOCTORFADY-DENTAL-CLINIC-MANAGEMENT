@@ -103,4 +103,4 @@ def refresh_salaries_tab(tab):
     for r in rows:
         tab.tree_sal.insert("", "end", values=(r["name"], r["job_title"], f"{r['monthly_salary']:.2f}",
                              f"{r['paid']:.2f}", f"{r['remaining']:.2f}", r["center_id"]))
-    zebra_tree(tab.tree_sal)  # R21 item 6
+    zebra_tree(tab.tree_sal)

@@ -1,8 +1,8 @@
 """City + country from the public IP address (ipinfo.io), first choice.
 
-Owner's order (2026-11-29): the country must come from the IP, not
+user's order: the country must come from the IP, not
 only from Windows settings — the console showed "US" from his Region
-setting while his real country differs. R63: one HTTPS GET to
+setting while his real country differs. one HTTPS GET to
 https://ipinfo.io/json returns city AND country (no key, 3-second
 timeout); the city is approximate (the ISP's city, never an exact
 address). Any failure (offline, timeout, non-200, bad body) falls back

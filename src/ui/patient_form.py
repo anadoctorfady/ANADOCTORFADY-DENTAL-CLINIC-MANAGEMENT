@@ -1,26 +1,24 @@
-"""Patient form: 4-part name, Hijri age, auto file #. <200 lines.
-
-Round 16: Diseases field; saving goes through
-patients.save_patient_record(), which refuses a duplicate (same
-first + father + family name) naming the file number.
-Round 17: the form exists ONLY inside the modal new-patient dialog
-(src/ui/patient_dialog.py) -- it is not hosted in the notebook any
-more, and it contains NO dental chart (a new patient has no file
-yet). `on_saved(fid)` (dialog mode) replaces the old collapse: the
-dialog closes and opens the saved patient; without it, save falls
-back to load_patients() + select_patient() on the app.
+"""Patient form: 4-part name, Hijri age, chosen file #. <200 lines.
+Diseases; save via patients.save_patient_record
+(duplicate refusal). ONLY inside the modal dialog
+(patient_dialog.py), NO dental chart; on_saved(fid) closes the
+dialog and opens the patient. new-patient file number
+field pre-filled MAX+1, editable, free-numbers hint; edit mode
+shows the number locked (never changeable).
 """
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox  # noqa
 from src.config.strings import t
 from src.config.strings_r16_patients import tr as _tr16
+from src.config.strings_r79 import tr as _tr79, format_free_hint
 from src.config.theme import current, is_dark, is_dark, RADIUS_FIELD
 from src.utils.nationalities import (list_nationalities, display,
     display_for, nationality_en_for, default_nationality_display)
-from src.ui.searchable_picker import SearchablePicker  # R26: popup picker (was SearchableCombobox, whose typed filter never opened)
+from src.ui.searchable_picker import SearchablePicker  # popup picker (was SearchableCombobox, whose typed filter never opened)
 from src.utils.hijri_age import (get_all_ages, parse_birth_date,
     parse_birth_date_lenient, format_birth_date, format_hijri_date, invalid_birth_msg)
 from src.models.patients import save_patient_record, DuplicatePatientError
+from src.models.file_number_choice import FileNumberError, number_options
 from src.ui import patient_alerts as _alerts; from src.ui import patient_diseases as _dis; from src.ui import patient_allergies as _alg; from src.ui import patient_medications as _med
 from src.ui.wheel_scroll import bind_canvas_wheel; from src.ui.rounded import rounded_button; from src.ui.rounded_frame import RoundedFrame
 from src.ui.rounded_widgets import RoundedEntry
@@ -30,11 +28,10 @@ class PatientForm(tk.Frame):
         th = current(); super().__init__(parent, bg=th["bg"], **kw)
         _pb = th["patient_bg"] if is_dark() else tinted_avg_hex(th["patient_bg"], 0.25)
         self.app = app; self.lang = getattr(app, "lang", "en")
-        self.on_saved = on_saved  # round 17: dialog close/open hook
+        self.on_saved = on_saved  # dialog close/open hook
         self._collapsed = False  # compat flag: the form is always shown now
         self._canvas = tk.Canvas(self, bg=th["bg"], highlightthickness=0)
-        vsb = tk.Scrollbar(self, orient="vertical", command=self._canvas.yview)
-        self._vsb = vsb
+        vsb = tk.Scrollbar(self, orient="vertical", command=self._canvas.yview); self._vsb = vsb
         frm = tk.Frame(self._canvas, bg=th["bg"])
         frm.bind("<Configure>", lambda e: self._canvas.configure(scrollregion=self._canvas.bbox("all")))
         self._frm_win = self._canvas.create_window((0, 0), window=frm, anchor="nw")
@@ -46,27 +43,23 @@ class PatientForm(tk.Frame):
         hdr = RoundedFrame(frm, bg=th["panel"], border=th["border"]); hdr.pack(fill="x", padx=10, pady=8); hdr = hdr.inner
         self.lbl_file = tk.Label(hdr, text=t("patient.file_none", self.lang), bg=th["panel"], fg=th["accent"], font=("Segoe UI", 12, "bold"))
         self.lbl_file.pack(side="left", padx=10, pady=8)
+        tk.Label(hdr, text=_tr79("patient.file_number_choice", self.lang), bg=th["panel"], fg=th["text"], font=("Segoe UI", 10, "bold")).pack(side="left", pady=8)
+        self.e_file_number = RoundedEntry(hdr, font=("Segoe UI", 11, "bold"), width=8, justify="center"); self.e_file_number.pack(side="left", padx=4, pady=6)
+        self.lbl_free = tk.Label(hdr, text="", bg=th["panel"], fg=th["muted"], font=("Segoe UI", 9), wraplength=300, justify="left"); self.lbl_free.pack(side="left", padx=6, pady=6)
         rounded_button(hdr, text=t("patient.save", self.lang), bg=th["accent"], fg="white", font=("Segoe UI", 10, "bold"), padx=16, command=self.save).pack(side="right", padx=6, pady=6)
         rounded_button(hdr, text=t("patient.print_pdf", self.lang), bg="#5E5CE6", fg="white", command=lambda: app.print_pdf()).pack(side="right", pady=6)
-        # Job 4: red/amber alert strip (allergy/meds, unpaid balance).
-        self.alert_strip = _alerts.make_alert_strip(frm)
+        self.alert_strip = _alerts.make_alert_strip(frm)  # alert strip
         # Warm Sand + light brown patient details (user: #E8DCC4)
         form = RoundedFrame(frm, bg=th["patient_bg"], border=th["border"]); form.pack(fill="x", padx=10, pady=4); form = form.inner; attach_panel_paper(form, th["patient_bg"], 0.25)
         form.columnconfigure(1, weight=1); form.columnconfigure(3, weight=1)
-        self.e_first = RoundedEntry(form, font=("Tahoma", 10), justify="right")
-        self.e_father = RoundedEntry(form, font=("Tahoma", 10), justify="right")
-        self.e_grand = RoundedEntry(form, font=("Tahoma", 10), justify="right")
-        self.e_last = RoundedEntry(form, font=("Tahoma", 10), justify="right")
-        self.e_birth = RoundedEntry(form, font=("Segoe UI", 10))
-        self.e_birth.bind("<FocusOut>", self.on_birth, add="+")
+        self.e_first = RoundedEntry(form, font=("Tahoma", 10), justify="right"); self.e_father = RoundedEntry(form, font=("Tahoma", 10), justify="right")
+        self.e_grand = RoundedEntry(form, font=("Tahoma", 10), justify="right"); self.e_last = RoundedEntry(form, font=("Tahoma", 10), justify="right")
+        self.e_birth = RoundedEntry(form, font=("Segoe UI", 10)); self.e_birth.bind("<FocusOut>", self.on_birth, add="+")
         # Value labels: dark mode uses the text token (12.21:1).
-        _val_h = th["text"] if is_dark() else th["accent"]
-        _val_a = th["text"] if is_dark() else th["muted"]
-        self.lbl_hijri = tk.Label(form, text="—", bg=_pb, fg=_val_h)
-        self.lbl_age = tk.Label(form, text="—", bg=_pb, fg=_val_a)
+        _val_h = th["text"] if is_dark() else th["accent"]; _val_a = th["text"] if is_dark() else th["muted"]
+        self.lbl_hijri = tk.Label(form, text="—", bg=_pb, fg=_val_h); self.lbl_age = tk.Label(form, text="—", bg=_pb, fg=_val_a)
         self.lbl_age_h = tk.Label(form, text="—", bg=_pb, fg=_val_a)
-        self.e_m1 = RoundedEntry(form, font=("Segoe UI", 10))
-        self.e_m2 = RoundedEntry(form, font=("Segoe UI", 10))
+        self.e_m1 = RoundedEntry(form, font=("Segoe UI", 10)); self.e_m2 = RoundedEntry(form, font=("Segoe UI", 10))
         self.e_em = RoundedEntry(form, font=("Segoe UI", 10))
         self.e_addr = RoundedEntry(form, font=("Tahoma", 10), justify="right")
         self.e_meds = RoundedEntry(form, font=("Segoe UI", 10)); self.btn_meds_templates = _med.make_medications_button(form, self.e_meds, self.lang)
@@ -95,18 +88,16 @@ class PatientForm(tk.Frame):
         _lab(t("patient.meds", self.lang), 7, 0); self.e_meds.grid(row=7, column=1, sticky="ew", padx=6, pady=5, columnspan=2); self.btn_meds_templates.grid(row=7, column=3, sticky="ew", padx=6, pady=5)
         _lab(t("patient.allergies", self.lang), 8, 0); self.e_allergies.grid(row=8, column=1, sticky="ew", padx=6, pady=5, columnspan=2); self.btn_allergy_templates.grid(row=8, column=3, sticky="ew", padx=6, pady=5)
         _lab(_tr16("patient.diseases", self.lang), 9, 0); self.e_diseases.grid(row=9, column=1, sticky="ew", padx=6, pady=5, columnspan=2); self.btn_diseases_templates.grid(row=9, column=3, sticky="ew", padx=6, pady=5)
-        # Round 17: NO dental chart here (a new patient has no file yet).
-    def show_form(self):
-        """Compat shim: the form is always visible (round 17)."""
-        self._collapsed = False
-    def collapse_form(self):
-        """Compat shim: nothing collapses any more (round 17); in the
-        dialog, a successful save closes the dialog via on_saved."""
-        self._collapsed = False
+        # NO dental chart here (r17: a new patient has no file yet).
+    def show_form(self): self._collapsed = False  # compat (r17)
+    def collapse_form(self): self._collapsed = False  # compat (r17)
     def show_new(self):
         """Blank new-patient form: clear, focus first name."""
         self.app.current_patient = None; self.clear()
         self.lbl_file.config(text=t("shell.new_file", self.lang)); self.e_first.focus_set()
+        nxt, free = number_options()  # pre-fill MAX+1 + free hint
+        self.e_file_number.config(state="normal"); self.e_file_number.delete(0, tk.END); self.e_file_number.insert(0, str(nxt))
+        self.lbl_free.config(text=format_free_hint(free, nxt, self.lang))
     def on_birth(self, _e=None):
         s = self.e_birth.get().strip()
         if not s:
@@ -146,6 +137,7 @@ class PatientForm(tk.Frame):
         self.e_allergies.insert(0, row.get("allergies") or "")
         self.e_diseases.insert(0, row.get("diseases") or "")
         self.lbl_file.config(text=t("patient.file_number", self.lang).format(n=row['file_number']))
+        self.e_file_number.config(state="normal"); self.e_file_number.delete(0, tk.END); self.e_file_number.insert(0, str(row['file_number'])); self.e_file_number.config(state="disabled"); self.lbl_free.config(text="")
         self.lbl_hijri.config(text=format_hijri_date(row["birth_date_greg"], self.lang))
         _alerts.refresh_alert_strip(self.alert_strip, row, self.lang)
         self.lbl_age.config(text=t("patient.age_fmt", self.lang).format(y=row['age_years'], m=row['age_months'], d=row['age_days']))
@@ -153,7 +145,7 @@ class PatientForm(tk.Frame):
     def save(self):
         first, father = self.e_first.get().strip(), self.e_father.get().strip()
         grand, last = self.e_grand.get().strip(), self.e_last.get().strip()
-        # Round 15: grandfather is OPTIONAL -- only first, father and
+        # grandfather is OPTIONAL -- only first, father and
         # last are required. The error names the missing field(s).
         missing = [t(k, self.lang) for k, v in (("patient.first_name", first), ("patient.father", father), ("patient.last_family", last)) if not v]
         if missing:
@@ -179,7 +171,15 @@ class PatientForm(tk.Frame):
             "diseases": self.e_diseases.get().strip()}
         cur_p = self.app.current_patient
         try:
-            fid = save_patient_record(data, current_file=cur_p["file_number"] if cur_p else None)
+            fid = save_patient_record(data, current_file=cur_p["file_number"] if cur_p else None,
+                                      file_number=None if cur_p else self.e_file_number.get())
+        except FileNumberError as e:  # bilingual refusal, nothing saved
+            _k = {"invalid": "patient.err_file_number_invalid", "live": "patient.err_file_number_live",
+                  "pending_sync": "patient.err_file_number_pending_sync", "folder_blocked":
+                  "patient.err_file_number_folder_blocked", "folder_move_failed":
+                  "patient.err_file_number_folder_move_failed"}[e.kind]
+            messagebox.showerror(t("patient.error", self.lang),
+                _tr79(_k, self.lang).format(n=e.number)); return
         except DuplicatePatientError as e:
             msg = _tr16("patient.err_duplicate", self.lang).format(fid=e.file_number)
             if messagebox.askyesno(_tr16("patient.dup_title", self.lang),
@@ -192,7 +192,7 @@ class PatientForm(tk.Frame):
         messagebox.showinfo(t("patient.saved", self.lang), t("patient.saved_msg", self.lang).format(fid=fid))
         self._open_saved(fid)
     def _open_saved(self, fid):
-        """Round 17: in the modal dialog, on_saved closes the dialog
+        """in the modal dialog, on_saved closes the dialog
         (it then loads + selects the patient); standalone, do it here."""
         if self.on_saved is not None:
             self.on_saved(fid)

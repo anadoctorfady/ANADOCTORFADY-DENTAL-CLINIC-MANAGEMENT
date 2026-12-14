@@ -1,9 +1,9 @@
-"""Tinted paper background for COLOURED panels (Round 13, item 5 ext).
+"""Tinted paper background for COLOURED panels (item 5 ext).
 
-attach_paper_bg() tiles the Warm Sand tile as-is, which only suits
+attach_paper_bg tiles the Warm Sand tile as-is, which only suits
 panels whose bg IS Warm Sand. Coloured panels - the patient-details
 panel #E8DCC4, the white clinical patient panel - need the same
-grain blended toward their own colour, exactly like texturize()
+grain blended toward their own colour, exactly like texturize
 does for RoundedFrame fills. Light mode only; dark mode is a
 no-op and any light-mode canvas is removed, so Warm Charcoal
 stays flat. The blend keeps the panel's average colour (within
@@ -13,16 +13,16 @@ import tkinter as tk
 from PIL import Image, ImageColor
 
 from src.config.theme import mode
-from src.ui.image_cache import cached_photo  # R24 item 8
+from src.ui.image_cache import cached_photo
 from src.ui.paper_bg import STRENGTH, TILE, tile_image
 
-_TILE_CACHE = {}   # R24: {(bg, strength): PIL tinted tile}
-_TILED_CACHE = {}  # R24: {(w, h, bg, strength): PIL tiled image}, bounded
+_TILE_CACHE = {}  # {(bg, strength): PIL tinted tile}
+_TILED_CACHE = {}  # {(w, h, bg, strength): PIL tiled image}, bounded
 
 
 def tinted_tile(bg_hex, strength=STRENGTH):
     """Paper tile blended toward a panel colour (RGB, TILE x TILE).
-    R24: cached per (bg, strength) - deterministic blend."""
+    cached per (bg, strength) - deterministic blend."""
     out = _TILE_CACHE.get((bg_hex, strength))
     if out is None:
         base = Image.new("RGB", (TILE, TILE), ImageColor.getrgb(bg_hex))
@@ -32,7 +32,7 @@ def tinted_tile(bg_hex, strength=STRENGTH):
 
 
 def tinted_avg_hex(bg_hex, strength=STRENGTH):
-    """Average colour of tinted_tile() as hex: labels sitting on a
+    """Average colour of tinted_tile as hex: labels sitting on a
     tinted panel use this as their bg, so they match the panel's
     average instead of showing as flat chips (dark mode: the caller
     must pass the raw panel colour instead)."""
@@ -43,7 +43,7 @@ def tinted_avg_hex(bg_hex, strength=STRENGTH):
 
 def tiled_tinted(w, h, bg_hex, strength=STRENGTH):
     """Tinted tile pasted to (w, h); exact repeats, no visible seams.
-    R24: cached per (w, h, bg, strength), bounded to 8 entries FIFO."""
+    cached per (w, h, bg, strength), bounded to 8 entries FIFO."""
     key = (w, h, bg_hex, strength)
     out = _TILED_CACHE.get(key)
     if out is None:

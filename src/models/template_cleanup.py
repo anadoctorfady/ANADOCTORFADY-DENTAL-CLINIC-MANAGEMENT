@@ -1,10 +1,10 @@
-"""Round 49 (section E): tooth numbers out of built-in templates.
+"""(section E): tooth numbers out of built-in templates.
 
 INVENTORY (r49, verified by scanning both seed files char by char):
 phrases_seed.json and specialties.json contain NO digit characters
 at all - no standalone FDI number (Latin or Arabic-Indic) exists in
 any seed text, so NO seed text was changed and the literal OLD->NEW
-maps below are legitimately EMPTY. The tooth numbers the owner saw
+maps below are legitimately EMPTY. The tooth numbers the user saw
 therefore live in rows already stored in existing clinic DBs (seeded
 by older builds / typed once and auto-learned), cleaned below.
 
@@ -22,8 +22,8 @@ seed (category, en, ar) - specialty_templates.find_override. A key
 that cleans to a current seed pair is rewritten to that pair
 (new_en/new_ar/deleted kept), so a user's earlier edit of a seed
 template is NOT orphaned; the store is plain JSON, so it is fully
-possible. Hooks: phrases.seed_if_empty() and specialty_templates.
-ensure_tables() call the cleanups below, exception-guarded there.
+possible. Hooks: phrases.seed_if_empty and specialty_templates.
+ensure_tables call the cleanups below, exception-guarded there.
 """
 import json, re
 from pathlib import Path
@@ -65,7 +65,7 @@ def clean_text(text):
     return _WS_RE.sub(" ", s).strip(" -").strip()
 
 def _phrase_seeds():
-    """{category: {seed text, ...}} from phrases_seed.json ({} on error)."""
+    """{category: {seed text,...}} from phrases_seed.json ({} on error)."""
     try:
         data = json.loads(PHRASES_SEED.read_text(encoding="utf-8"))
         return {cat: {str(t).strip() for t in items} for cat, items in data.items()}
@@ -73,7 +73,7 @@ def _phrase_seeds():
         return {}
 
 def _specialty_seeds():
-    """({(specialty, category): {(en, ar), ...}}, {category: {(en, ar)}})."""
+    """({(specialty, category): {(en, ar),...}}, {category: {(en, ar)}})."""
     by_sc, by_cat = {}, {}
     try:
         data = json.loads(SPECIALTIES_SEED.read_text(encoding="utf-8"))

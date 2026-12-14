@@ -1,6 +1,6 @@
-"""Expense / lab-cost record changes (Round 12, Job 9): edit + delete
+"""Expense / lab-cost record changes (Job 9): edit + delete
 for the Finance tab. ADMIN-ONLY, regardless of age (coordinator
-ruling 2026-11-09, Agent C is right): only admins can create
+ruling, Agent C is right): only admins can create
 expenses/lab costs and doctors have no finance access at all, so
 there is no "author doctor" for these rows — the 24h legacy grace
 (author None + within 24h -> any doctor) lives ONLY in edit_rules

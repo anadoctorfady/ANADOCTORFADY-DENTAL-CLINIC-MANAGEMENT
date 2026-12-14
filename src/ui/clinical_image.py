@@ -1,4 +1,4 @@
-"""Clinical page -> scans upload entry (Job 7b, round 12).
+"""Clinical page -> scans upload entry (Job 7b, ).
 
 Calls Agent E's importable entry point directly:
   src.ui.scans_tab.upload_image(parent, patient_file, current_user,

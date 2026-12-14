@@ -1,10 +1,10 @@
-"""Round 15 clinical strings (2026-11-10).
+"""clinical strings.
 
 Clinical tables restyle (2x2 grid) + right-side panels. ONLY EN and
-AR dicts -- nothing else. Merged into src.config.strings (t()) by
+AR dicts -- nothing else. Merged into src.config.strings (t) by
 strings.py (coordinator wires the merge); UI code reads them via
-src.ui.clinical_table_style.r15_t(), which prefers these dicts and
-falls back to t(), so the UI is correct before and after wiring.
+src.ui.clinical_table_style.r15_t, which prefers these dicts and
+falls back to t, so the UI is correct before and after wiring.
 Every key needs EN + AR. Placeholders: {date}, {what}, {amt}, {pid},
 {doctor}, {drugs}, {label}.
 """

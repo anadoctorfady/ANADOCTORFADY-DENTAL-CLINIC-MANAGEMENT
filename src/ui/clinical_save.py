@@ -1,4 +1,4 @@
-"""Round 16 item 9: ONE save button for the four clinical inputs.
+"""ONE save button for the four clinical inputs.
 
 Replaces the per-table Add buttons (see clinical_tables.add, now a
 thin wrapper over save_all). The all-four-filled gate stays: a field
@@ -7,7 +7,7 @@ filled input is saved in one visit row set (complaint+symptoms share
 one complaints row; diagnosis / procedure get their own rows, with
 the selected teeth + author + created_at, as before).
 
-This also fixes the "text required" bug (round 16): the old
+This also fixes the "text required" bug: the old
 add(tab, "complaint") read ONLY txt_complaint, but the symptom
 table's Add button was wired to that same kind -- so text typed in
 the Symptoms box was invisible to the save handler, which reported
@@ -16,7 +16,7 @@ each field from its own widget, so text in ANY of the four boxes is
 seen; a symptoms-only second save of the day now saves a symptoms
 row instead of erroring.
 
-Round 17 (item 6): the four per-field note entries are ONE visit-
+the four per-field note entries are ONE visit-
 notes entry (tab.txt_visit_note, built by clinical_save_row). It
 is NOT part of the all-four-filled gate: an empty note never blocks
 a save. When present, its text is written to EVERY saved row's
@@ -74,8 +74,8 @@ def save_all(tab):
     texts = {key: _ct._text(tab, attr) for key, attr, _t in _ct.FIELDS}
     if not any(texts.values()):
         return True  # everything already saved today; nothing new
-    # Round 17: ONE visit note for the whole visit (never gated on).
-    # Read once, before any _clear() below wipes the widget.
+    # ONE visit note for the whole visit (never gated on).
+    # Read once, before any _clear below wipes the widget.
     visit_note = _visit_note(tab)
     fid = tab.app.current_patient["file_number"]
     d = datetime.now().strftime("%Y-%m-%d")

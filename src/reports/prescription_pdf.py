@@ -9,7 +9,7 @@ from reportlab.lib.colors import HexColor, white
 from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer,
     Table, TableStyle, HRFlowable)
 from reportlab.lib.styles import ParagraphStyle
-from src.reports.pdf_styles import styles, IOS, FONT_EN, FONT_AR
+from src.reports.pdf_styles import styles, IOS, FONT_EN, FONT_AR, FONT_EN_B, FONT_AR_B
 from src.utils.arabic import ar, has_arabic
 from src.utils.helpers import unique_report
 from src.config.settings import REPORTS
@@ -17,7 +17,7 @@ from src.reports.pdf_common import top_strip
 
 def _value(text, st):
     """Patient-supplied value in the font its OWN script needs
-    (round 19): Arabic in Helvetica prints as nothing/boxes and
+    Arabic in Helvetica prints as nothing/boxes and
     Latin in NotoNaskhArabic prints as nothing (its cmap has no
     Latin glyphs) -- the font follows the content, never the UI
     language. Returns a Paragraph in cell_ar / cell_en."""
@@ -36,6 +36,19 @@ def create_prescription_pdf(patient, prescription, items, language="en",
         bottomMargin=12*mm, leftMargin=12*mm, rightMargin=12*mm,
         title=f"ANADOCTORFADY Prescription - {name}")
     st = styles(); story = []
+    # the fixed print header (logo/clinic/doctor/contact at the
+    # chosen position+size) tops this bilingual path too; when no
+    # centre identity is set it adds nothing, as before.
+    from src.reports import print_header as _ph
+    from src.reports.pdf_common import clinic_name as _clinic
+    _cn = _clinic()
+    if _cn:
+        _ct, _cf = (ar(_cn), FONT_AR_B) if has_arabic(_cn) else (_cn, FONT_EN_B)
+        story = _ph.header_flowables(
+            st, _ph.name_paragraph(st, _ct, _cf))
+    elif (_ph.logo_flowables() or _ph.doctor_name()
+          or _ph.has_header_extras()):  # R78B images/specialty
+        story = _ph.header_flowables(st)
     small_ar = ParagraphStyle('S_AR', parent=st["small"], fontName=FONT_AR)
     story.append(Table([[Paragraph("<b>ANADOCTORFADY</b>", st["title_en"]),
         Paragraph(ar("وصفة طبية - عيادة أنا دكتور فادي"), st["title_ar"])]],
@@ -81,8 +94,8 @@ def create_prescription_pdf(patient, prescription, items, language="en",
             Paragraph(str(it.get("frequency", "")), st["cell_en"]),
             Paragraph(f"{it.get('duration_days','')} days", st["cell_en"])])
         if it.get("instructions"):
-            # Was: ar()-shaped Arabic in the HELVETICA style -- the
-            # instructions row printed completely blank (round 19).
+            # Was: ar-shaped Arabic in the HELVETICA style -- the
+            # instructions row printed completely blank.
             rows.append([_value(it["instructions"], st),
                          Paragraph("", st["cell_en"]), Paragraph("", st["cell_en"]),
                          Paragraph("", st["cell_en"])])
@@ -128,7 +141,7 @@ def create_prescription_pdf(patient, prescription, items, language="en",
     def footer(canvas, doc):
         canvas.saveState(); canvas.setFillColor(IOS["primary"])
         canvas.roundRect(10*mm, 282*mm, 190*mm, 6*mm, 2*mm, fill=1, stroke=0)
-        canvas.setFillColor(white); canvas.setFont(FONT_EN, 8)  # R37: banner 8pt (was 7pt); app footer stays the only 7pt
+        canvas.setFillColor(white); canvas.setFont(FONT_EN, 8)  # banner 8pt (was 7pt); app footer stays the only 7pt
         canvas.drawCentredString(105*mm, 284.5*mm, top_strip())
         canvas.restoreState()
     doc.build(story, onFirstPage=footer, onLaterPages=footer)

@@ -1,8 +1,8 @@
-"""Large in-app viewers for patient files (round 27; round 38
+"""Large in-app viewers for patient files (;
 adds zoom + rotate controls to the image viewer).
 
 open_image_viewer: a Toplevel titled with the file's SAVED NAME
-(never its storage path). Round 38 (owner): toolbar with zoom in /
+(never its storage path). (user): toolbar with zoom in /
 zoom out / fit and rotate left / right (90° steps). Zooming scales
 the DISPLAY only — the file is never touched, so quality is
 inherently preserved. Rotation is shown immediately; on close
@@ -12,7 +12,10 @@ transpose; PNG lossless, JPEG q100 4:4:4) or DISCARD it (file left
 byte-identical). on_saved fires after a save so the host refreshes
 its thumbnail grid (thumbs are keyed by path+mtime+size).
 open_detail_viewer: same shell for non-image files (.dcm / 3D /
-other): no zoom/rotate controls there (round 38 scope)."""
+other): no zoom/rotate controls there (scope)."""
+import os
+import subprocess
+import sys
 import tkinter as tk
 from tkinter import messagebox
 
@@ -20,6 +23,7 @@ from PIL import Image, ImageTk
 
 from src.config.strings import t
 from src.config.strings_r38 import r38_t
+from src.config.strings_r66 import r66_t
 from src.config.theme import current
 from src.models.scans import preview_available
 from src.ui.image_save import rotate_image, save_rotated
@@ -43,24 +47,48 @@ def _close_btn(win, th, lang, command=None):
                    fg="white", command=command or win.destroy).pack(pady=(0, 10))
 
 
-def open_image_viewer(parent, path, name, lang="en", on_saved=None):
+def _open_external(path, lang="en"):
+    """Open a file with the OS default app (DICOM files the
+    built-in reader cannot render). Never raises into the caller."""
+    try:
+        if sys.platform.startswith("win"):
+            os.startfile(path)  # noqa: S606 - user-chosen local file
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", path])
+        else:
+            subprocess.Popen(["xdg-open", path])
+    except Exception as e:
+        messagebox.showerror(t("scans.open_failed", lang), str(e))
+
+
+def open_image_viewer(parent, path, name, lang="en", on_saved=None,
+                      image=None, caption=None):
     """Large view of one image file with zoom/rotate controls.
     Returns the Toplevel (or a detail viewer when the file cannot
-    be rendered as an image)."""
-    try:
-        with Image.open(path) as im:
-            im.load()
-            img = im.copy()
-    except Exception:
-        _ok, msg = preview_available(path, lang)
-        return open_detail_viewer(parent, name, msg, lang)
+    be rendered as an image). `image` passes an already
+    decoded PIL image (a DICOM slice) -- then there is no file to
+    save a rotation into, so closing never asks to save; `caption`
+    shows the DICOM detail line (modality / rows x columns)."""
+    if image is not None:
+        img = image.copy()
+    else:
+        try:
+            with Image.open(path) as im:
+                im.load()
+                img = im.copy()
+        except Exception:
+            _ok, msg = preview_available(path, lang)
+            return open_detail_viewer(parent, name, msg, lang)
     win, th = _shell(parent, name, lang)
     maxw = max(200, win.winfo_screenwidth() - 80)
     maxh = max(200, win.winfo_screenheight() - 260)
     state = {"rotation": 0, "zoom": 1.0}
-    win.viewer_path = path
+    win.viewer_path = path if image is None else None
     win.viewer_rotation = 0
     win.viewer_zoom = 1.0
+    if caption:
+        tk.Label(win, text=caption, bg=th["panel"], fg=th["muted"],
+                 font=("Segoe UI", 9)).pack(padx=10, pady=(8, 0))
 
     bar = tk.Frame(win, bg=th["panel"]); bar.pack(fill="x", padx=10, pady=(10, 0))
     canvas = tk.Canvas(win, bg=th["panel"], highlightthickness=0,
@@ -114,14 +142,16 @@ def open_image_viewer(parent, path, name, lang="en", on_saved=None):
                      (r38_t("viewer.rotate_right", lang), lambda: _rotate(90))):
         rounded_button(bar, text=txt, bg=th["card"], fg=th["text"],
                        command=cmd).pack(side="left", padx=2)
-    win.viewer_zoom_in = lambda: _zoom(ZOOM_STEP)   # test hooks
+    win.viewer_zoom_in = lambda: _zoom(ZOOM_STEP)  # test hooks
     win.viewer_zoom_out = lambda: _zoom(1 / ZOOM_STEP)
     win.viewer_rotate = _rotate
     for _ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
         canvas.bind(_ev, _wheel)
 
     def _request_close():
-        if state["rotation"] % 360:
+        # an in-memory image (DICOM slice) has no file to
+        # save a rotation into -- close without asking.
+        if state["rotation"] % 360 and path is not None and image is None:
             if messagebox.askyesno(r38_t("viewer.save_title", lang),
                                    r38_t("viewer.save_msg", lang), parent=win):
                 try:
@@ -140,13 +170,19 @@ def open_image_viewer(parent, path, name, lang="en", on_saved=None):
     return win
 
 
-def open_detail_viewer(parent, name, text, lang="en"):
-    """In-app detail view for a non-image file (metadata text)."""
+def open_detail_viewer(parent, name, text, lang="en", external_path=None):
+    """In-app detail view for a non-image file (metadata text).
+    `external_path` adds an "Open externally" button (for
+    DICOM files the built-in reader cannot render)."""
     win, th = _shell(parent, name, lang)
     win.detail_text = text
     win.bind("<Escape>", lambda _e: win.destroy())
     tk.Label(win, text=text, bg=th["panel"], fg=th["text"],
              font=("Segoe UI", 10), wraplength=560, justify="left",
              padx=14, pady=12).pack()
+    if external_path:
+        rounded_button(win, text=r66_t("sensor.dcm_open_ext", lang),
+                       bg=th["card"], fg=th["text"],
+                       command=lambda: _open_external(external_path, lang)).pack(pady=(0, 6))
     _close_btn(win, th, lang)
     return win

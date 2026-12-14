@@ -1,4 +1,4 @@
-"""Round 19 (item 3): data for the LEFT-column Therapeutic
+"""data for the LEFT-column Therapeutic
 Procedures panel. Split out of clinical_panels.py (200-line cap):
 the left patient column shows the most recent procedures (what
 was done) as a compact coloured panel, mirroring the payments /

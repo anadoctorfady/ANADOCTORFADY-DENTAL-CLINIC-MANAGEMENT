@@ -1,10 +1,10 @@
-"""Round 16 prescriptions strings (2026-11-11).
+"""prescriptions strings.
 
 Direct-print button for a prescription + print-preview fallback.
-ONLY EN and AR dicts plus the rx16_t() lookup -- nothing else.
-Merged into src.config.strings (t()) by strings.py (coordinator wires
-the merge); UI code reads them via rx16_t(), which prefers these
-dicts and falls back to t(), so the UI is correct before and after
+ONLY EN and AR dicts plus the rx16_t lookup -- nothing else.
+Merged into src.config.strings (t) by strings.py (coordinator wires
+the merge); UI code reads them via rx16_t, which prefers these
+dicts and falls back to t, so the UI is correct before and after
 wiring. Every key needs EN + AR, single language per value.
 """
 from src.config.strings import t
@@ -44,6 +44,6 @@ AR = {
 
 def rx16_t(key, lang="en"):
     """Round-16 Rx string: prefer this module's dicts (the coordinator
-    wires them into t() later); fall back to t() meanwhile."""
+    wires them into t later); fall back to t meanwhile."""
     d = AR if lang == "ar" else EN
     return d.get(key) or t(key, lang)

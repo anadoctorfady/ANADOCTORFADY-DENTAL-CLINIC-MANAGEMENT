@@ -1,7 +1,7 @@
-"""Patient info panel -- round 22: the PINNED HEADER of the
+"""Patient info panel -- the PINNED HEADER of the
 clinical tab, packed OUTSIDE the tab's scroll canvas.
 
-Round 55 (owner correction of the round-54 tall narrow card):
+
 the header is a short WIDE STRIP -- EXACTLY 3 ROWS x 5 columns
 across the FULL main area (grid + colours in header_strip.py),
 holding everything the old card had (name + file, age, birth,
@@ -11,7 +11,7 @@ meds, allergies, balance) plus the round-55 adherence reminder
 REMOVED. Empty fields show --; long lists wrap inside their cell
 without breaking the 3-row grid. Alert strips sit UNDER the
 grid, shown only when the patient has an alert (round-20 pin).
-Edit / Delete / Refer stay beside Manage templates (round 54). The NAME is red when the patient owes money (round 21); Diseases / Allergies are red when non-empty. The adherence colour colours the NAME only in the patient LIST and the adherence cell's own text here -- never the header name.
+Edit / Delete / Refer stay beside Manage templates. The NAME is red when the patient owes money; Diseases / Allergies are red when non-empty. The adherence colour colours the NAME only in the patient LIST and the adherence cell's own text here -- never the header name.
 Delete is ADMIN-ONLY and SOFT. No patient = cleared lines, hidden strips, placeholder name, disabled buttons (rounds 17/21).
 """
 import tkinter as tk
@@ -47,9 +47,9 @@ class PatientInfoPanel(tk.Frame):
     def __init__(self, parent, app, action_host=None):
         th = current(); super().__init__(parent, bg=th["panel"])
         self.app = app; self.lang = getattr(app, "lang", "en"); self._fid = None
-        # Round 55: the strip cells are pastel in BOTH themes, so the alert red is ALWAYS the light-mode (dark) red -- the dark-mode #F87171 measures ~2:1 on pastel, and dark theme text ~1.2:1 (shot 240 caught it).
+        # the strip cells are pastel in BOTH themes, so the alert red is ALWAYS the light-mode (dark) red -- the dark-mode #F87171 measures ~2:1 on pastel, and dark theme text ~1.2:1 (shot 240 caught it).
         self._red = debt_red(False)
-        # R54: Edit / Delete / Refer live beside Manage templates in
+        # Edit / Delete / Refer live beside Manage templates in
         # the Clinical tab's top bar (action_host); without a host
         # they ride in a heading row above the strip (standalone).
         if action_host is not None:
@@ -159,7 +159,7 @@ class PatientInfoPanel(tk.Frame):
             return
         owes = any(kind == "balance" for kind, _msg in alerts)
         credit = any(kind == "credit" for kind, _msg in alerts)
-        # Round 55: the name sits on a pastel cell in both themes -- foregrounds are the light-mode (dark) variants, never dark theme text / dark-mode alert red.
+        # the name sits on a pastel cell in both themes -- foregrounds are the light-mode (dark) variants, never dark theme text / dark-mode alert red.
         _fg = self._red if owes else (credit_color(False) if credit else TEXT_ON_VIVID)
         self._name_lbl.config(text=f"{tr('patient_info.name', self.lang)}: {patient.get('full_name') or '—'}  #{patient['file_number']}", fg=_fg)
         age, birth, hijri = birth_lines(patient, self.lang)

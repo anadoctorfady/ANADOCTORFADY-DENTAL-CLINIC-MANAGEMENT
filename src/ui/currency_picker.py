@@ -1,4 +1,4 @@
-"""Round 25 item 5: genuinely searchable currency picker.
+"""genuinely searchable currency picker.
 Root cause: SearchableCombobox's <KeyRelease> only rewrote its
 values list and NEVER opened the popdown, so typing showed no
 results (the Finance selector was a readonly RoundedCombobox:
@@ -9,9 +9,9 @@ name / AR name via searchable.filter_list (items mode) or ranked
 substring (values mode: Finance 'All currencies' + codes).
 First letter works: 'd' lists D-currencies first. Selecting a
 row sets the bound variable EXACTLY as the old control did and
-fires <<ComboboxSelected>>, so code_for() round-trips and host
-calc/refresh handlers still run. .widget is the picker itself,
-so legacy .widget["values"]/.bind call sites keep working."""
+fires <<ComboboxSelected>>, so code_for round-trips and host
+calc/refresh handlers still run..widget is the picker itself,
+so legacy.widget["values"]/.bind call sites keep working."""
 import tkinter as tk
 from tkinter import font as tkfont
 from src.config.strings import t
@@ -74,7 +74,7 @@ class CurrencyPicker(_RoundedBorder):
         return super().configure(merged) if merged else None
     config = configure
     def bind(self, sequence=None, func=None, add=None):
-        """<<ComboboxSelected>> handlers are stored for select_value()."""
+        """<<ComboboxSelected>> handlers are stored for select_value."""
         if func is None: return tk.Frame.bind(self, sequence)
         if sequence == "<<ComboboxSelected>>":
             self.__dict__.setdefault("_sel_handlers", []).append(func); return ""

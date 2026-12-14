@@ -22,7 +22,7 @@ def ensure_tables(conn):
 def queue_change(conn, table_name, record_id, payload_dict):
     """Queue one local change for push (payload carries patient_file).
 
-    R49 defensive filter: settings rows NEVER sync - above all the
+    defensive filter: settings rows NEVER sync - above all the
     wa_* keys (reminder token / phone-number id are per-device
     credentials). No caller queues settings today; this guard keeps
     it that way even if one ever tries."""
@@ -46,7 +46,7 @@ def mark_synced(conn, ids):
 class SyncClient:
     """Thin urllib client for server/sync_server.py. 5s timeout,
     except pulls (300s): a first full sync is one huge response —
-    the R39 load test measured the server needing ~a minute just
+    the load test measured the server needing ~a minute just
     to generate the 200k-patient payload, so the old 5s cap made
     an initial sync at that scale impossible, delta or not."""
     def __init__(self, server_url, token=None):
@@ -108,7 +108,7 @@ class SyncClient:
         """Push pending queue + unsynced attendance. -> (ok, applied|error)."""
         if not self.token: return False, "not logged in"
         from src.models.referrals import queue_all_referrals as _qr, split_referral_queue as _sr
-        try: _qr(conn)  # R23: backfill referrals created before they were queued
+        try: _qr(conn)  # backfill referrals created before they were queued
         except Exception: pass
         patients, visits, pend = [], [], pending_changes(conn)
         for row in pend:
@@ -139,12 +139,12 @@ class SyncClient:
     def pull(self, conn, center_id, since=""):
         """GET /sync/pull, apply into real local tables. -> (ok, counts|error).
 
-        R39: the default (since="") is a DELTA pull — the stored
+        the default (since="") is a DELTA pull — the stored
         per-table seq watermarks (models/sync_state) go out with the
-        request and an R39 server answers only rows changed since.
+        request and an server answers only rows changed since.
         A fresh client (no watermarks / unknown server_id) is served
         a full pull, exactly as before. An explicit non-empty since
-        keeps the legacy timestamp-filtered pull. A pre-R39 server
+        keeps the legacy timestamp-filtered pull. A pre-server
         ignores the extra params, answers a full pull and returns no
         watermarks, so nothing is stored and pulls stay full."""
         if not self.token: return False, "not logged in"

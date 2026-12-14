@@ -1,4 +1,4 @@
-"""Per-user FINANCE password (round 59): a password for Finance alone,
+"""Per-user FINANCE password: a password for Finance alone,
 separate from the login password.
 
 The finance gate verifies THIS password instead of the login password.

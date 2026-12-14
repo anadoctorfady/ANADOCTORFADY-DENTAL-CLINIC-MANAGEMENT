@@ -1,5 +1,5 @@
 """Auth: SHA256, default fady/1234. <200 lines.
-Round 17: (ok, message) results are SINGLE-language — every producer
+(ok, message) results are SINGLE-language — every producer
 takes lang=None, which resolves to the app language ('language'
 setting), so callers that pass no lang still show one language."""
 import hashlib

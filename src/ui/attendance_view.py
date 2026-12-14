@@ -44,7 +44,7 @@ def open_attendance_view(parent, current_user_role, lang=None):
             tree.insert("", "end", values=(r["username"],
                 t("dlg.at_in", lang) if r["action"] == "in" else t("dlg.at_out", lang),
                 r["ts"], r.get("device_id") or ""))
-        zebra_tree(tree)  # R21 item 6
+        zebra_tree(tree)
     # Refresh on its OWN row: the date + user entries + button in one
     # row were wider than the dialog and the button was clipped at the
     # right edge (last gallery round). Own row = never clipped.

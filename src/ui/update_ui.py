@@ -1,15 +1,9 @@
-"""Round 44 UI: the update notice in the top bar + its dialog.
-
-maybe_check_async(app) is called once from the shell's silent
-startup hook; it delegates the throttled check to models.updater
-on a daemon thread and, only when a newer undismissed release
-exists, attaches a slim button to the top bar (on the Tk main
-thread, via after(0)). Clicking it opens the dialog:
-"Download & install" — the ONLY path that ever downloads or
-launches anything — or "Later", which dismisses that tag for
-good (a still newer release may notify again). Every failure
-is silent: no notice, no error, the app unaffected. <200 lines.
-"""
+"""UI: update notice in the top bar + its dialog.
+maybe_check_async(app) runs once from the shell startup hook;
+only a newer undismissed release attaches the top-bar button.
+"Download & install" in the dialog is the ONLY download path;
+"Later" dismisses that tag. Failures are silent. adds
+show_pending so About's manual check reuses this flow."""
 import os
 import threading
 import tkinter as tk
@@ -26,6 +20,15 @@ _STARTED = {"done": False}
 
 def pending():
     return _PENDING["info"]
+
+
+def show_pending(app, info):
+    """a manual check (About) found `info` — show the same
+    notice + dialog as the automatic flow. Download still only
+    happens from the dialog's button."""
+    _PENDING["info"] = info
+    attach(app)
+    return open_update_dialog(app)
 
 
 def maybe_check_async(app):

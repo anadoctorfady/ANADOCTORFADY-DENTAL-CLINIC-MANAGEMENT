@@ -1,7 +1,7 @@
-"""Narrow scrollable tree (round 16, Users tab).
+"""Narrow scrollable tree (Users tab).
 
 A rounded_tree with fixed narrow columns, a vertical scrollbar.
-R56: the tree has NO wheel binding of its own any more -- the
+the tree has NO wheel binding of its own any more -- the
 wheel over it scrolls the containing page (wheel_scroll.
 install_page_wheel, the global page-scroll rule); when it lives
 in no scroll page, that delegate scrolls the tree itself. <200 lines.
@@ -24,7 +24,7 @@ def narrow_tree(parent, columns, height, widths, **kw):
     tree.configure(yscrollcommand=sb.set)
     sb.pack(side="left", fill="y")
     tree._v_scrollbar = sb
-    # R56: NO wheel binding of its own any more -- the wheel over
+    # NO wheel binding of its own any more -- the wheel over
     # this tree scrolls the containing page (wheel_scroll.
     # install_page_wheel, the global page-scroll rule); when the
     # tree lives in no scroll page, that same delegate scrolls

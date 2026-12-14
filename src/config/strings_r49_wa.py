@@ -1,4 +1,4 @@
-"""Round 49 section B: WhatsApp reminder strings (keys wa.*).
+"""section B: WhatsApp reminder strings (keys wa.*).
 
 Merged into src/config/strings.py by the coordinator with:
     from src.config.strings_r49_wa import EN as _a, AR as _b; EN.update(_a); AR.update(_b)

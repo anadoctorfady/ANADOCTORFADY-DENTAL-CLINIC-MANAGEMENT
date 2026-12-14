@@ -3,7 +3,7 @@
 EN holds the EXACT text shown in English mode today
 (single-language: EN values contain no Arabic); AR holds natural Modern Standard
 Arabic (Levantine-friendly) for a dental clinic. UI code reads
-labels via t() at BUILD time -- never cache a translated string at
+labels via t at BUILD time -- never cache a translated string at
 import time, because the language toggle rebuilds the whole UI.
 Keys are globally unique; area modules (strings_clinical,
 strings_ops) merge in below when their workers land them.
@@ -195,4 +195,6 @@ except ImportError: pass
 try: from src.config.strings_r49_wa import EN as _a, AR as _b; EN.update(_a); AR.update(_b)
 except ImportError: pass
 try: from src.config.strings_r49_stats import EN as _a, AR as _b; EN.update(_a); AR.update(_b)
+except ImportError: pass
+try: from src.config.strings_r66 import EN as _a, AR as _b; EN.update(_a); AR.update(_b); from src.config.strings_r69 import EN as _a, AR as _b; EN.update(_a); AR.update(_b); from src.config.strings_r70 import EN as _a, AR as _b; EN.update(_a); AR.update(_b); from src.config.strings_r72 import EN as _a, AR as _b; EN.update(_a); AR.update(_b); from src.config.strings_r73 import EN as _a, AR as _b; EN.update(_a); AR.update(_b); from src.config.strings_r74 import EN as _a, AR as _b; EN.update(_a); AR.update(_b); from src.config.strings_r75 import EN as _a, AR as _b; EN.update(_a); AR.update(_b); from src.config.strings_r76 import EN as _a, AR as _b; EN.update(_a); AR.update(_b); from src.config.strings_r78a import EN as _a, AR as _b; EN.update(_a); AR.update(_b); from src.config.strings_r78b import EN as _a, AR as _b; EN.update(_a); AR.update(_b); from src.config.strings_r78c import EN as _a, AR as _b; EN.update(_a); AR.update(_b); from src.config.strings_r79 import EN as _a, AR as _b; EN.update(_a); AR.update(_b)
 except ImportError: pass

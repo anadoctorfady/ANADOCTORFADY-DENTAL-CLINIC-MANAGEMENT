@@ -1,15 +1,15 @@
-"""Round 30: editable centre logo — storage + PDF header helper.
+"""editable centre logo — storage + PDF header helper.
 
 Storage: setting key `centre_logo` holds the stored filename
 (e.g. "centre_logo.png"); the image bytes are copied into the app
 DATA_DIR under that fixed name (source extension kept among
 png/jpg/jpeg, normalised to centre_logo.<ext>). Validation uses PIL
-Image.open(...).verify(); an invalid file stores NOTHING (no file,
+Image.open(...).verify; an invalid file stores NOTHING (no file,
 no setting change) and raises ValueError for the UI to show.
 
-PDF: logo_flowable() returns a centred ReportLab Image sized to fit
+PDF: logo_flowable returns a centred ReportLab Image sized to fit
 max 38mm wide x 22mm high preserving aspect, or None when no valid
-logo is set — callers prepend logo_header_flowables() so a missing
+logo is set — callers prepend logo_header_flowables so a missing
 logo adds no gap or placeholder. <200 lines.
 """
 import shutil
@@ -20,6 +20,11 @@ from src.config.settings import DATA_DIR
 SETTING_KEY = "centre_logo"
 ALLOWED_EXTS = {".png", ".jpg", ".jpeg"}
 MAX_W_MM, MAX_H_MM = 38.0, 22.0
+# user-chosen logo size, bounded by the template limits
+# (medium = the pre-round-74 size, so defaults change nothing).
+LOGO_SIZES_MM = {"small": (24.0, 14.0), "medium": (MAX_W_MM, MAX_H_MM),
+                 "large": (55.0, 32.0)}
+LOGO_HALIGN = {"left": "LEFT", "center": "CENTER", "right": "RIGHT"}
 
 
 def _get(key, default=""):
@@ -86,35 +91,26 @@ def clear_logo():
     _set(SETTING_KEY, "")
 
 
-def logo_flowable():
-    """Centred ReportLab Image for the stored logo, or None.
+def logo_flowable(position="center", size="medium"):
+    """ReportLab Image for the stored logo, or None (
+    `position` left/center/right sets hAlign, `size`
+    small/medium/large picks the bounded box; unknown values fall
+    back to the pre-round-74 centred medium).
 
-    Sized to fit MAX_W_MM x MAX_H_MM preserving aspect (from the PIL
-    pixel size). A missing/corrupt file yields None, never a crash,
-    so documents fall back to exactly the pre-round-30 header."""
-    path = get_logo_path()
-    if path is None:
-        return None
-    try:
-        from PIL import Image as PILImage
-        with PILImage.open(path) as im:
-            w_px, h_px = im.size
-        if w_px <= 0 or h_px <= 0:
-            return None
-        from reportlab.lib.units import mm
-        from reportlab.platypus import Image as RLImage
-        scale = min(MAX_W_MM / w_px, MAX_H_MM / h_px)
-        flow = RLImage(str(path), width=w_px * scale * mm,
-                       height=h_px * scale * mm)
-        flow.hAlign = "CENTER"
-        return flow
-    except Exception:
-        return None
+    Sized to fit the size box preserving aspect, unless the user
+    set a round-78B stretch (header_logo_width_mm/height_mm),
+    which then decides the exact printed size within page limits.
+    A missing/corrupt file yields None, never a crash, so
+    documents fall back to exactly the pre-round-30 header."""
+    from src.reports.header_images import image_flowable
+    return image_flowable(
+        "logo", position,
+        LOGO_SIZES_MM.get(size, LOGO_SIZES_MM["medium"]))
 
 
-def logo_header_flowables():
+def logo_header_flowables(position="center", size="medium"):
     """[logo, small spacer] when a logo is set, else [] (no gap)."""
-    flow = logo_flowable()
+    flow = logo_flowable(position, size)
     if flow is None:
         return []
     from reportlab.lib.units import mm

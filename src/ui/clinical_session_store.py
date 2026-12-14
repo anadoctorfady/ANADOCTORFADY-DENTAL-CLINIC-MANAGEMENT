@@ -1,4 +1,4 @@
-"""Round 24: storage helpers for the unified-table Save handler
+"""storage helpers for the unified-table Save handler
 (split from clinical_session_save.py for the line cap): the
 date-aware save gate, the money context (currency / rate /
 treating doctor resolved from the clinical finance section), the
@@ -154,7 +154,7 @@ def update_clinical(tab, fid, session, txts, note):
     now = datetime.now().isoformat()
     author = getattr(tab, "current_user", None) or getattr(tab.app, "current_user", None) or "fady"
     date = session.get("date") or ""; tooth = session.get("tooth_raw") or ""
-    # R49 F: an edited DATE in the entry box goes through the
+    # F: an edited DATE in the entry box goes through the
     # admin-only guard BEFORE anything else is written; a refused
     # (non-admin) or invalid date aborts the whole edit save.
     want = None; w = getattr(tab, "e_sess_date", None)

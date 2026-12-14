@@ -1,9 +1,9 @@
-"""X-Ray section: multi-file add (round 25) + thumbnail grid (R27).
+"""X-Ray section: multi-file add + thumbnail grid.
 
-add_xrays(): askopenfilenames -> one `xrays` row per successfully
+add_xrays: askopenfilenames -> one `xrays` row per successfully
 copied file, per-file failure isolation, one summary messagebox in
 the app language, then the same refresh the old single-file code
-did. Round 27: build_xray_section() replaces the round-25 tree +
+did. build_xray_section replaces the round-25 tree +
 preview pane with a ThumbGrid of the patient's X-Ray files (tile =
 thumbnail + saved name; double-click opens the large viewer, or
 the detail view for non-images). Delete (admin/doctor, with
@@ -15,7 +15,7 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
-from src.config.settings import XRAYS
+from src.config import image_location as il
 from src.config.strings import t
 from src.config.theme import current
 from src.models.database import get_connection
@@ -38,7 +38,14 @@ def add_xrays(tab):
     if isinstance(chosen, (str, Path)):
         chosen = (chosen,)
     fid = tab.app.current_patient["file_number"]
-    dest = XRAYS / str(fid)
+    try:  # R78C: chosen folder; missing disk refuses honestly
+        dest = il.require_available()["xrays"] / str(fid)
+    except il.ImageLocationUnavailable as e:
+        messagebox.showerror(
+            t("settings.images_missing_title", lang),
+            t("settings.images_missing", lang).format(path=e.path),
+            parent=tab)
+        return
     dest.mkdir(parents=True, exist_ok=True)
     added, skipped = 0, []
     conn = get_connection()
@@ -84,8 +91,9 @@ def xray_items(fid):
         sub = (r["upload_date"] or "")[:10]
         if r["description"]:
             sub = f"{sub} · {r['description']}" if sub else r["description"]
+        path = il.resolve_stored_path(r["file_path"])  # R78C
         items.append({"key": r["id"], "name": Path(r["file_path"]).name,
-                      "sub": sub, "path": r["file_path"],
+                      "sub": sub, "path": path,
                       "kind": kind_for(r["file_path"])})
     return items
 
@@ -99,9 +107,15 @@ def refresh_xray_grid(tab, fid):
 def open_xray_item(tab, item):
     """Double-click: images open large; other kinds open detail."""
     lang = getattr(tab.app, "lang", "en")
+    if not Path(item["path"]).exists():  # missing disk: honest
+        messagebox.showwarning(
+            t("settings.image_file_missing_title", lang),
+            t("settings.image_file_missing", lang).format(
+                name=item["name"]), parent=tab)
+        return None
     if item["kind"] == "image":
         return open_image_viewer(tab, item["path"], item["name"], lang,
-                                 on_saved=lambda: refresh_xray_grid(tab, tab.patient_id))  # R38: rotate-save refresh
+                                 on_saved=lambda: refresh_xray_grid(tab, tab.patient_id))  # rotate-save refresh
     info = scan_info(item["path"])
     _ok, msg = preview_available(item["path"])
     return open_detail_viewer(tab, item["name"],

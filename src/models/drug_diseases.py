@@ -1,4 +1,4 @@
-"""Drug-DISEASE caution checker (round 28) -- the third alert
+"""Drug-DISEASE caution checker -- the third alert
 dimension beside drug-drug interactions and allergies. Curated
 aid only, NOT a substitute for clinical judgment (same disclaimer
 as models.interactions). Data: data/drug_diseases.json -- 26
@@ -58,7 +58,7 @@ def _med(generic):
         return {}
 
 def _classes_and_names(generic):
-    """R49: (classes, names) for a drug -- for a combo, the entry's
+    """(classes, names) for a drug -- for a combo, the entry's
     class plus every component's class (component entry class and
     stored component_classes token), and the generic plus every
     component name. Singles return just their own class/name."""
@@ -79,7 +79,7 @@ def _classes_and_names(generic):
 def check_drug_diseases(generic, diseases):
     """Alerts {severity, message_en, message_ar, drug_a, drug_b}
     in the SAME shape as models.interactions.check_interactions.
-    R49 merge semantics: per condition the MAXIMUM severity wins
+    merge semantics: per condition the MAXIMUM severity wins
     (severe < moderate < mild); on a severity tie the drug-specific
     rule's note is preferred over the class rule's. Rules are
     evaluated for the drug's class AND every component class, and
@@ -119,7 +119,7 @@ def review_outcome(generic):
     """Per-drug audit outcome: ('specific', drug) if the drug has
     its own rule, ('class', cls) if its class carries rules,
     ('reviewed', cls) if its class was reviewed with no major
-    disease caution, else ('unreviewed', cls). R49: a combo is
+    disease caution, else ('unreviewed', cls). a combo is
     covered only if EVERY component class is covered/reviewed;
     otherwise ('unreviewed', offending class)."""
     data = _load()

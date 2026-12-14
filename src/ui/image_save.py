@@ -1,4 +1,4 @@
-"""Rotate-and-save for the image viewer (Round 38, item 3).
+"""Rotate-and-save for the image viewer.
 
 Display zooming NEVER touches the file. Rotation is the only
 change a user can save, and it is saved exactly: 90° steps are a

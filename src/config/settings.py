@@ -1,6 +1,6 @@
 """Settings - clinic name, paths, language. <200 lines.
 
-Data location (Item 3, 2026-11-08): patient data NEVER lives next to
+Data location (Item 3, ): patient data NEVER lives next to
 the EXE any more. Old builds stored clinic.db in anadoctorfady/ NEXT
 TO the EXE, so copying/moving the EXE to the Desktop created a NEW
 empty database there and all previous data "disappeared". Now the DB,
@@ -15,6 +15,11 @@ run at import) moves an old next-to-EXE database into the new location;
 the old copy is only set aside AFTER the new copy is verified (same
 size + SQLite header + integrity check) and is never deleted outright.
 Test/dev override only: ANADOCTORFADY_DATA_DIR.
+the user may move the whole data folder to another drive
+(Settings); a pointer file in the default folder records where.
+No pointer + no database = normal fresh first run in the default
+folder. Pointer present but target unavailable = startup error
+(data_location.DataLocationUnavailable), never a fresh empty DB.
 """
 import os
 import shutil
@@ -48,17 +53,10 @@ def _legacy_candidates():
             seen.add(str(cand).lower()); out.append(cand)
     return out
 def _data_dir():
-    # Fixed per-user location, independent of where the EXE sits.
-    override = os.environ.get("ANADOCTORFADY_DATA_DIR")
-    if override:
-        return Path(override).expanduser()
-    appdata = os.environ.get("APPDATA")  # Windows Roaming profile
-    if appdata:
-        return Path(appdata) / APP_NAME
-    if sys.platform == "darwin":
-        return Path.home() / "Library" / "Application Support" / APP_NAME
-    xdg = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-    return Path(xdg) / APP_NAME
+    # Effective location: env override, else pointer target when the
+    # user moved the data folder, else the fixed per-user default.
+    from src.config.data_location import resolve_data_dir
+    return resolve_data_dir()
 def _is_valid_sqlite(path):
     p = Path(path)
     try:
@@ -71,7 +69,8 @@ def _verify_db(path):
     if not _is_valid_sqlite(path):
         return False
     try:
-        conn = sqlite3.connect(f"file:{Path(path)}?mode=ro", uri=True)
+        from src.config.data_location import ro_uri
+        conn = sqlite3.connect(ro_uri(path), uri=True)
         try: row = conn.execute("PRAGMA integrity_check").fetchone(); return bool(row and row[0] == "ok")
         finally: conn.close()
     except Exception:
@@ -152,7 +151,11 @@ def migrate_legacy_data(legacy_dir=None, data_dir=None):
                 "data_dir": str(new), "moved_files": moved,
                 "legacy_kept_as": str(kept_as) if kept_as else None}
     return {"migrated": False, "reason": "no_legacy_db"}
+from src.config.data_location import default_data_dir as _default_dir
+DEFAULT_DATA_DIR = _default_dir()
 DATA_DIR = _data_dir()
+DATA_MOVED = DATA_DIR.resolve() != DEFAULT_DATA_DIR.resolve() \
+    if not os.environ.get("ANADOCTORFADY_DATA_DIR") else False
 BASE = DATA_DIR  # compat: old code used BASE as the data root
 REPORTS = DATA_DIR / "reports"
 BACKUPS = DATA_DIR / "backups"
@@ -169,7 +172,7 @@ CLINIC = "ANADOCTORFADY"
 CLINIC_AR = "عيادة أنا دكتور فادي"
 TELEGRAM = "+1 424 231 0526"
 TG_URL = "https://t.me/+14242310526"
-ABOUT_EN = ("This app is completely free and we ask Allah to make it "
+ABOUT_EN = ("This app is completely free and we ask God to make it "
     "ongoing charity for the developer Dr Fady Abdulkafy Dadoush and his "
     "parents, brothers, wife and children")
 ABOUT_AR = ("هذا التطبيق مجاناً بالكامل و نسأل الله تعالى أن يكون صدقة "

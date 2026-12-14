@@ -1,4 +1,4 @@
-"""Ellipsis truncation for single-line labels (Round 13, item 4).
+"""Ellipsis truncation for single-line labels.
 
 A tk.Label whose wrapped lines are wider than the space pack gives it
 gets its text centred and clipped on BOTH edges (seen on the clinical

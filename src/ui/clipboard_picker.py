@@ -4,7 +4,7 @@ open_clipboard_picker(parent, on_paste): Toplevel listing the newest
 items in display (newest-first) order, one per line; "Paste all" pastes
 every item. When on_paste is None the picker pastes into the focused
 Text/Entry widget itself (Text: one item per line, Entry: "; "-joined).
-bind_clipboard_picker(widget, ...) binds Ctrl+Shift+V on any field.
+bind_clipboard_picker(widget,...) binds Ctrl+Shift+V on any field.
 <150 lines."""
 import tkinter as tk
 from src.config.theme import current
@@ -21,7 +21,7 @@ def paste_items_into(widget, items):
     text = multi_paste(items)
     if not text or widget is None:
         return False
-    # Rounded wrappers (round 13) are Frames around the real widget:
+    # Rounded wrappers are Frames around the real widget:
     # unwrap to the inner Text/Entry before the isinstance checks.
     widget = getattr(widget, "_inner", None) or widget
     try:

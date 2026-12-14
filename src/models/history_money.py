@@ -1,4 +1,4 @@
-"""Per-session money for the clinical History (R23 item 2; R24
+"""Per-session money for the clinical History (;
 extends session_rows for the unified clinical table).
 
 A session = the diagnoses/procedures rows for one patient on one
@@ -14,11 +14,11 @@ diagnoses/procedures.tooth_number at save time. Same-session rows
 SUM; a multi-tooth row ("16,11") shows IN FULL only on the
 exact-set session (never split/duplicated); a row matching no
 session appears in no session row but still counts in
-patient_totals(). Round 38: row_kind='payment' rows (standalone
+patient_totals. row_kind='payment' rows (standalone
 payments) are excluded here entirely — patient-level money only.
-Amounts are base-currency via converted_amounts().
+Amounts are base-currency via converted_amounts.
 
-R24 session keys (existing keys unchanged): complaints_id
+session keys (existing keys unchanged): complaints_id
 (latest complaints row id for the date or None), diagnosis_ids /
 procedure_ids / financial_ids, meta {"complaint"/"diagnosis"/
 "procedure": (author, created_at) of latest/newest row or None}
@@ -39,14 +39,14 @@ def parse_teeth(raw):
 
 
 def _money(row):
-    """(total, paid, remaining) floats from one financials row, base via converted_amounts()."""
+    """(total, paid, remaining) floats from one financials row, base via converted_amounts."""
     return converted_amounts(row)
 
 
 def _fin_detail(patient_file):
     """{(visit_date, tooth frozenset): {"total","paid","remaining",
     "ids","currencies"}} over the patient's SESSION financial rows
-    (row_kind='payment' rows excluded, R38). {} for null file / none."""
+    (row_kind='payment' rows excluded, ). {} for null file / none."""
     if not patient_file:
         return {}
     init_db()
@@ -62,7 +62,7 @@ def _fin_detail(patient_file):
     out = {}
     for r in rows:
         if (r.get("row_kind") or "session") == "payment":
-            continue  # R38: standalone payments are patient-level money
+            continue  # standalone payments are patient-level money
         key = (r.get("visit_date") or "", parse_teeth(r.get("tooth_number")))
         tot, paid, rem = _money(r)
         acc = out.setdefault(key, {"total": 0.0, "paid": 0.0,
@@ -103,7 +103,7 @@ def _single_currency(detail_entry):
 
 def _mk(date, tooth, texts, diag, proc, money, cid, dids, pids,
         meta, tooth_raw):
-    """One session dict: the R23 display keys + the R24 keys."""
+    """One session dict: the display keys + the keys."""
     return {"date": date, "tooth": tooth,
             "complaint": " | ".join(c for c, _ in texts if c),
             "symptom": " | ".join(x for _, x in texts if x),

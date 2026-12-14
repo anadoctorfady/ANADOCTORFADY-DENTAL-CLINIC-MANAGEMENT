@@ -1,16 +1,16 @@
 """Reusable phrases memory: auto-learns what the doctor wrote before.
 Categories: complaint, symptom, diagnosis, procedure, service, note,
-disease, referral (round 19: disease + referral merge-seeded like note).
+disease, referral (disease + referral merge-seeded like note).
 Seeded on first use from src/data/phrases_seed.json. The seed file
 holds each phrase ONCE per language (an EN block + an AR block per
-category, never an 'EN / AR' pair in one string); round 17 language
-purity is enforced at read time by single_language_text() /
+category, never an 'EN / AR' pair in one string); language
+purity is enforced at read time by single_language_text /
 search_phrases(lang=...): the picker only ever shows and inserts
-text in the app language. Round 18: template_display_text() is the
+text in the app language. template_display_text is the
 display/insert transform AFTER language selection - EN templates
 are shown + inserted in ALL CAPS, AR (no case) passes unchanged;
 stored text is NEVER rewritten. The 'note' category is merge-seeded
-on every seed_if_empty() so existing installs receive new note
+on every seed_if_empty so existing installs receive new note
 phrases too (the table is never empty again after first install)."""
 import json, re
 from datetime import datetime
@@ -23,7 +23,7 @@ _LA_RE = re.compile(r"[A-Za-z]")
 _AR_STRIP = re.compile(r"[\u0640\u064B-\u0652\u0670]")
 _AR_MAP = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ة": "ه", "ى": "ي", "ئ": "ء", "ؤ": "ء"})
 def normalize_search_text(text):
-    """Round 21 search normalizer (shared): strip Arabic diacritics/tatweel, fold hamza/ة/ى variants, lower Latin."""
+    """search normalizer (shared): strip Arabic diacritics/tatweel, fold hamza/ة/ى variants, lower Latin."""
     return _AR_STRIP.sub("", text or "").translate(_AR_MAP).lower().strip()
 def search_text_matches(candidate, query):
     q = normalize_search_text(query)
@@ -57,8 +57,8 @@ def single_language_text(text, lang):
         return s if has_ar and not _latin_words(s) else ""
     return s if not has_ar else ""
 def template_display_text(text, lang):
-    """Round 18 display/insert transform, applied ONLY after the
-    single-language selection: EN -> ALL CAPS (owner rule: every
+    """display/insert transform, applied ONLY after the
+    single-language selection: EN -> ALL CAPS (user rule: every
     English ready-made template/phrase is displayed and inserted in
     capital letters); AR has no case and passes through unchanged,
     as does any other lang. Storage always keeps the original case."""
@@ -84,7 +84,7 @@ def ensure_tables():
 def _merge_category_seeds(c, category):
     """Idempotent merge-seed for ONE category: inserts any seed
     phrases missing from an ALREADY-seeded DB (INSERT OR IGNORE on
-    UNIQUE(category,text)); runs on every seed_if_empty() so existing
+    UNIQUE(category,text)); runs on every seed_if_empty so existing
     installs receive new phrases for merge-seeded categories."""
     try:
         data = json.loads(SEED.read_text(encoding="utf-8"))
@@ -98,14 +98,14 @@ def _merge_category_seeds(c, category):
             added += c.rowcount if c.rowcount and c.rowcount > 0 else 0
     return added
 def _merge_note_seeds(c):
-    """Idempotent merge-seed for category 'note' ONLY (round 18):
-    kept as a named wrapper over _merge_category_seeds(). Round 19
+    """Idempotent merge-seed for category 'note' ONLY:
+    kept as a named wrapper over _merge_category_seeds.
     extends the same pattern to 'disease' + 'referral' (see
     seed_if_empty). Other categories keep seed-when-empty."""
     return _merge_category_seeds(c, "note")
 def seed_if_empty():
     ensure_tables()
-    try:  # R49-E: strip tooth numbers from stored built-in seeds (never breaks seeding)
+    try:  # strip tooth numbers from stored built-in seeds (never breaks seeding)
         from src.models.template_cleanup import cleanup_phrases; cleanup_phrases()
         from src.models.template_r58 import apply_phrase_edits; apply_phrase_edits()
         from src.models.template_r59 import apply_phrase_edits as _r59p; _r59p()
@@ -146,14 +146,14 @@ def _rows(cur):
     return [dict(r) for r in cur.fetchall()]
 def search_phrases(category, query="", limit=20, specialty=None, lang=None):
     """Search reusable phrases; specialty=None means no specialty filter.
-    lang='en'/'ar' (round 17): every returned row's text is reduced to
-    that ONE language via single_language_text() and other-language
+    lang='en'/'ar': every returned row's text is reduced to
+    that ONE language via single_language_text and other-language
     rows are dropped, so the picker can never show or insert the other
     language. lang=None keeps the legacy unfiltered behaviour."""
     seed_if_empty()
     conn = get_connection(); c = conn.cursor()
     q = (query or "").strip()
-    ar_q = bool(q and _AR_RE.search(q))  # R21: SQL LIKE misses hamza-less Arabic; filter in Python instead
+    ar_q = bool(q and _AR_RE.search(q))  # SQL LIKE misses hamza-less Arabic; filter in Python instead
     sql = "SELECT * FROM reusable_phrases WHERE category=?"
     args = [category]
     if specialty:
@@ -176,7 +176,7 @@ def search_phrases(category, query="", limit=20, specialty=None, lang=None):
     if lang:
         out = []
         for r in rows:
-            # Language selection FIRST, caps transform AFTER (round 18).
+            # Language selection FIRST, caps transform AFTER.
             r["text"] = template_display_text(single_language_text(r["text"], lang), lang)
             if r["text"]:
                 out.append(r)

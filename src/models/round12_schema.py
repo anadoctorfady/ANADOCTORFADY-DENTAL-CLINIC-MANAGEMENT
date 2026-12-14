@@ -1,5 +1,5 @@
-"""Round 12 schema additions (2026-11-09). Kept in its own module so
-database.py stays at its 200-line limit. Called from init_db().
+"""schema additions. Kept in its own module so
+database.py stays at its 200-line limit. Called from init_db.
 
 - created_at on complaints / diagnoses / procedures / financials /
   lab_costs: the 24-hour edit rule needs a creation timestamp per
@@ -15,7 +15,7 @@ import sqlite3
 
 
 def ensure_round12_schema(cur):
-    """Run inside init_db(); `cur` is the open cursor. Idempotent."""
+    """Run inside init_db; `cur` is the open cursor. Idempotent."""
     for table in ("complaints", "diagnoses", "procedures",
                   "financials", "lab_costs"):
         try:
@@ -28,7 +28,7 @@ def ensure_round12_schema(cur):
         cur.execute("ALTER TABLE users ADD COLUMN last_login TEXT")
     except sqlite3.OperationalError:
         pass  # already exists
-    # Round 12, Jobs 3a+3c (Agent A): per-field notes + author on the
+    # Jobs 3a+3c (Agent A): per-field notes + author on the
     # clinical tables. complaints gets a second notes column because
     # symptoms share its row (no separate symptoms table).
     for table, cols in (
@@ -40,7 +40,7 @@ def ensure_round12_schema(cur):
                 cur.execute(f"ALTER TABLE {table} ADD COLUMN {col}")
             except sqlite3.OperationalError:
                 pass  # already exists
-    # Round 38: financials.row_kind marks a STANDALONE payment row
+    # financials.row_kind marks a STANDALONE payment row
     # ('payment': total 0, paid = amount, no session/tooth link --
     # this is how advance payments / patient credit are stored)
     # apart from session money rows ('session', the default, which
@@ -56,7 +56,7 @@ def ensure_round12_schema(cur):
             cur.execute(f"ALTER TABLE financials ADD COLUMN {col}")
         except sqlite3.OperationalError:
             pass  # already exists
-    # Round 59: users.finance_password_hash — the per-user FINANCE
+    # users.finance_password_hash — the per-user FINANCE
     # password (separate from the login password); NULL = not set, and
     # the gate then falls back to the login password.
     try:

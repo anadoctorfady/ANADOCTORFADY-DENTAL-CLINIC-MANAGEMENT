@@ -47,7 +47,7 @@ def create_patient_pdf(patient, complaints=None, diagnoses=None,
         return _p(ar(ar_t) if language == "ar" else en,
                   st["h2_ar"] if language == "ar" else st["h2_en"])
     p = patient
-    # Birth DD/MM/YYYY in every language (DB stores ISO); Hijri is RE-DERIVED per cell language, never the stored string (R25).
+    # Birth DD/MM/YYYY in every language (DB stores ISO); Hijri is RE-DERIVED per cell language, never the stored string.
     try: birth_display = format_birth_date(p.get("birth_date_greg", ""))
     except Exception: birth_display = str(p.get("birth_date_greg", ""))
     story.append(title("1. Patient Information", "١. معلومات المريض"))
@@ -135,7 +135,7 @@ def create_patient_pdf(patient, complaints=None, diagnoses=None,
     story.append(title("5. Cost Summary", "٥. ملخص التكلفة"))
     if financial:
         rows = financial if isinstance(financial, list) else [financial]
-        # R23 item 6: group by each row's OWN currency (raw amounts,
+        # group by each row's OWN currency (raw amounts,
         # NO conversion, NO cross-currency sums). One currency -> the
         # document's cost summary is entirely in that currency; mixed
         # -> one row per currency with its own Total/Paid/Remaining.
@@ -186,13 +186,13 @@ def create_patient_pdf(patient, complaints=None, diagnoses=None,
             story.append(_p(ar(_line) if language == "ar" else _line, st["normal_ar"] if language == "ar" else st["normal_en"]))
     else:
         story.append(_p("No notes." if language == "en" else ar("لا توجد ملاحظات."), st["normal_ar"] if _ar else st["normal_en"]))
-    # Report line + signature + app-name footer (pdf_common; round 23:
+    # Report line + signature + app-name footer (pdf_common;
     # no free/charity (sadaqah) sentence in print), dark text for B&W.
     story += footer_block(st, language, bilingual, user_name)
     def footer(canvas, doc):
         canvas.saveState(); canvas.setFillColor(IOS["primary"])
         canvas.roundRect(10*mm, 282*mm, 190*mm, 6*mm, 2*mm, fill=1, stroke=0)
-        canvas.setFillColor(white); canvas.setFont(FONT_EN, 8)  # R37: banner 8pt (was 7pt); app footer stays the only 7pt
+        canvas.setFillColor(white); canvas.setFont(FONT_EN, 8)  # banner 8pt (was 7pt); app footer stays the only 7pt
         canvas.drawCentredString(105*mm, 284.5*mm, top_strip())
         canvas.restoreState()
     doc.build(story, onFirstPage=footer, onLaterPages=footer)

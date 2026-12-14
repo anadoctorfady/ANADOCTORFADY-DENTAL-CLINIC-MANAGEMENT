@@ -15,12 +15,12 @@ class LoginWindow(tk.Toplevel):
         self.title(t("login.title", lang) + title_extra)
         # Widened/taller (was 380x460) to fit the per-user last-login
         # list below the sign-in button; logo and fields unchanged.
-        self.geometry("400x580"); self.resizable(False, False)
+        self.geometry("440x640")  # room for the bigger logo; self.resizable(False, False)
         # Center on screen: transient(master) used to do this, but it
         # also hid the login with the withdrawn root (see above).
-        _sx = (self.winfo_screenwidth() - 400) // 2
-        _sy = max(0, (self.winfo_screenheight() - 580) // 2)
-        self.geometry(f"400x580+{_sx}+{_sy}")
+        _sx = (self.winfo_screenwidth() - 440) // 2
+        _sy = max(0, (self.winfo_screenheight() - 640) // 2)
+        self.geometry(f"440x640+{_sx}+{_sy}")
         # Window icon: gold tooth + crown logo (same logo as assets/app.ico).
         # iconphoto (not iconbitmap) so it works on Windows + Linux.
         self._icon_img = photo(self, 32)
@@ -32,14 +32,14 @@ class LoginWindow(tk.Toplevel):
         th = current(); self.configure(bg=th["bg"])
         # NOT transient(master): the root is withdrawn while login shows,
         # and Tk hides a transient window together with its master — the
-        # login would never appear. grab_set() alone keeps it modal.
+        # login would never appear. grab_set alone keeps it modal.
         self.grab_set(); self.result = False
         card = RoundedFrame(self, bg=th["panel"], border=th["border"])
-        card.place(relx=.5, rely=.5, anchor="center", width=360, height=540); card = card.inner
+        card.place(relx=.5, rely=.5, anchor="center", width=400, height=600); card = card.inner
         # ANADOCTORFADY logo (transparent, name baked in) on top, large.
         # Label bg is the card color — no black square behind the logo.
         # No separate name labels: the text is inside the logo image.
-        self._logo_img = photo(card, 140)
+        self._logo_img = photo(card, 230)  # cropped artwork, max size
         if self._logo_img is not None:
             tk.Label(card, image=self._logo_img, bg=th["panel"]).pack(pady=(12, 4))
         frm = tk.Frame(card, bg=th["panel"]); frm.pack(pady=8, padx=16, fill="x")
@@ -122,8 +122,8 @@ class LoginWindow(tk.Toplevel):
             self.result = True
             # Last login on THIS device: still recorded so the
             # per-user last-login list on the login window (the ONLY
-            # place this info is shown, round 17 item 2) stays correct.
-            # The post-login modal popup was removed by owner request.
+            # place this info is shown, item 2) stays correct.
+            # The post-login modal popup was removed by user request.
             record_login(u)
             set_current_user(u)
             from src.models.attendance import record_for_user

@@ -1,10 +1,10 @@
-"""Round 30 strings: Add New Drug class picker + unclassified
+"""Add New Drug class picker + unclassified
 user-drug notice (Worker C).
 
-ONLY EN and AR dicts plus the r30_t() lookup -- nothing else.
-Merged into src.config.strings (t()) by strings.py (coordinator
-wires the merge); UI code reads them via r30_t(), which prefers
-these dicts and falls back to t(), so the UI is correct before
+ONLY EN and AR dicts plus the r30_t lookup -- nothing else.
+Merged into src.config.strings (t) by strings.py (coordinator
+wires the merge); UI code reads them via r30_t, which prefers
+these dicts and falls back to t, so the UI is correct before
 and after wiring. Every key needs EN + AR, single language
 per value. Class tokens themselves are Latin data tokens and
 are never translated."""
@@ -34,6 +34,6 @@ AR = {
 
 def r30_t(key, lang="en"):
     """Round-30 string: prefer this module's dicts (the coordinator
-    wires them into t() later); fall back to t() meanwhile."""
+    wires them into t later); fall back to t meanwhile."""
     d = AR if lang == "ar" else EN
     return d.get(key) or t(key, lang)

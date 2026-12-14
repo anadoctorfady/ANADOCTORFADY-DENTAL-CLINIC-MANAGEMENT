@@ -49,12 +49,12 @@ def _resolve_lang(lang):
         return "en"
 
 def _legacy_display(item):
-    """Pre-round-17 bilingual form, kept ONLY so _find() can parse
+    """Pre-round-17 bilingual form, kept ONLY so _find can parse
     values shown by older builds. Never displayed any more."""
     return f"{item['nationality_en']} / {item['nationality_ar']}"
 
 def display(item, lang=None):
-    """One nationality in ONE language (round 17 language purity):
+    """One nationality in ONE language (language purity):
     'Syrian' (en) or 'سوري' (ar) — mirrors utils/currencies.display."""
     return item["nationality_ar"] if _resolve_lang(lang) == "ar" else item["nationality_en"]
 
@@ -92,7 +92,7 @@ def nationality_en_for(value):
 
 
 def default_nationality_en():
-    """Round 48: the Settings 'default_nationality' value as the EN
+    """the Settings 'default_nationality' value as the EN
     canonical name; 'Syrian' when the setting is unset or blank.
     Used for NEW patients only — existing records keep their own."""
     try:

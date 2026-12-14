@@ -1,4 +1,4 @@
-"""Prescription entry form layout (round 18 item 4). <200 lines.
+"""Prescription entry form layout (item 4). <200 lines.
 
 Split out of prescriptions.py (200-line cap). The doctor asked for
 CATEGORY FIRST, then the drug list filtered by it, and reported the
@@ -26,7 +26,7 @@ from src.config.strings import t
 from src.config.theme import current, RADIUS_FIELD
 from src.utils.medications import (categories, display, generic_for,
     list_by_category, medication_for, strength_for)
-from src.ui.searchable_picker import SearchablePicker  # R26: popup picker (was SearchableCombobox, whose typed filter never opened)
+from src.ui.searchable_picker import SearchablePicker  # popup picker (was SearchableCombobox, whose typed filter never opened)
 from src.ui.category_picker import CategoryPicker
 from src.ui.rounded import rounded_button
 from src.ui.rounded_frame import RoundedFrame
@@ -46,19 +46,19 @@ def apply_category(tab):
     category's drugs (all drugs when category is "All")."""
     items = list_by_category(tab.cat_var.get())
     tab.cb_drug._items = items
-    # R24 item 7: picker rows in the tab's ONE language.
+    # picker rows in the tab's ONE language.
     tab.cb_drug._all = [display(i, getattr(tab, "lang", None))
                         for i in items]
     tab.cb_drug._set_values(tab.cb_drug._all)
 
 
 def fill_dose(tab):
-    """Round 23 wiring: a drug selection auto-fills the Dose entry
+    """wiring: a drug selection auto-fills the Dose entry
     with the drug's stored strength (Amoxicillin -> "500 mg",
     Ceftriaxone -> "1 g", Tobramycin -> "0.3%"). The entry stays
     fully editable afterwards -- this only sets the starting value.
     A drug with NO stored strength leaves the entry exactly as the
-    user left it (a typed dose is never cleared). R63: the exact
+    user left it (a typed dose is never cleared). the exact
     record is resolved (medication_for), so a multi-strength generic
     fills the PICKED strength, not the first one in the file."""
     med = medication_for(tab.drug_var.get())
@@ -85,7 +85,7 @@ def build_rx_form(tab):
     row = tk.Frame(frm, bg=th["bg"]); row.pack(fill="x", pady=2)
     _label(row, "rx.category", lang, th).pack(side="left", padx=3)
     tab.cat_var = tk.StringVar(value="All")
-    # R24 item 9: custom popup picker, NOT a stock combobox -- the
+    # custom popup picker, NOT a stock combobox -- the
     # combobox dropdown clipped long category names and showed
     # only 10 of 36 values (see category_picker.py).
     tab.cb_cat = CategoryPicker(row, textvariable=tab.cat_var,
@@ -106,7 +106,7 @@ def build_rx_form(tab):
     tab.cb_drug.pack(fill="both", expand=True)
     tab.cb_drug.bind("<<ComboboxSelected>>", tab.on_drug)
     # Row 2: dose / frequency / days -- all fit at full reqwidth.
-    # Round 22 narrow mode (shell column): slimmer dose/days entries
+    # narrow mode (shell column): slimmer dose/days entries
     # so the row still fits ~370px without clipping the days entry.
     narrow = getattr(tab, "narrow", False)
     row = tk.Frame(frm, bg=th["bg"]); row.pack(fill="x", pady=2)
@@ -124,7 +124,7 @@ def build_rx_form(tab):
         tab.e_dur = RoundedEntry(row, width=6)
         tab.e_dur.insert(0, "5")
         tab.e_dur.pack(side="left", padx=3)
-    # Row 3: instructions, filling the row. Round 22 narrow mode:
+    # Row 3: instructions, filling the row. narrow mode:
     # Days rides at the start of this row (row 2 would clip it at
     # the shell column's ~370px width).
     row = tk.Frame(frm, bg=th["bg"]); row.pack(fill="x", pady=2)
@@ -136,7 +136,7 @@ def build_rx_form(tab):
     _label(row, "rx.instructions", lang, th).pack(side="left", padx=3)
     tab.e_inst = RoundedEntry(row, width=28)
     tab.e_inst.pack(side="left", fill="x", expand=True, padx=3)
-    # Row 4: add buttons. R63 A: the Add button is kept on the tab so
+    # Row 4: add buttons. A: the Add button is kept on the tab so
     # the edit flow can relabel it "Update Drug" while a line is open.
     row = tk.Frame(frm, bg=th["bg"]); row.pack(fill="x", pady=2)
     tab.add_item_btn = rounded_button(row, text=t("rx.add_drug", lang), bg=th["accent"],

@@ -8,8 +8,8 @@ from pathlib import Path
 SCAN_TYPES = ("cbct", "intraoral", "image2d", "other")
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tiff", ".tif", ".gif"}
 MESH_EXTS = {".stl", ".ply", ".obj"}
-# Legacy bilingual constants kept for import compat only; round 17
-# user-visible text comes from msg_3d()/msg_no_pydicom() (one language).
+# Legacy bilingual constants kept for import compat only;
+# user-visible text comes from msg_3d/msg_no_pydicom (one language).
 MSG_3D = ("3D view is not possible inside the app - use Open externally / "
           "العرض ثلاثي الأبعاد غير ممكن داخل التطبيق - استخدم «فتح خارجياً»")
 MSG_NO_PYDICOM = ("pydicom not installed - install pydicom to preview slices / "
@@ -70,6 +70,19 @@ def _dcm_detail(path, lang=None):
     try:
         import pydicom
     except Exception:
+        # No pydicom: use the built-in reader. If it cannot
+        # read the file either, keep the old "pydicom" message so the
+        # caller knows the optional dependency is the missing piece.
+        try:
+            from src.models.dicom2d import probe_dicom
+        except Exception:
+            return msg_no_pydicom(lang)
+        res = probe_dicom(path)
+        if res.get("ok"):
+            i = res["info"]
+            mod = (" " + i["modality"]) if i.get("modality") else ""
+            return _m(f"DICOM{mod} {i['rows']}x{i['columns']} px",
+                      f"DICOM{mod} {i['rows']}×{i['columns']}", lang)
         return msg_no_pydicom(lang)
     try:
         ds = pydicom.dcmread(str(path), stop_before_pixels=True)
@@ -148,8 +161,9 @@ def scan_info(file_path, lang=None):
 
 
 def preview_available(file_path, lang=None):
-    """(bool, message). True only for 2D images, or .dcm when pydicom+numpy
-    exist. The message is single-language (lang=None -> app language)."""
+    """(bool, message). True for 2D images, and for.dcm when the built-in
+    reader can render it, or pydicom+numpy exist. The message
+    is single-language (lang=None -> app language)."""
     p = Path(file_path)
     if not p.exists():
         return False, _m("File not found", "الملف غير موجود", lang)
@@ -157,6 +171,13 @@ def preview_available(file_path, lang=None):
     if ext in MESH_EXTS:
         return False, msg_3d(lang)
     if ext == ".dcm":
+        # the built-in reader renders slices with no pydicom.
+        try:
+            from src.models.dicom2d import probe_dicom
+            if probe_dicom(p).get("ok"):
+                return True, _m("CBCT slice preview available", "معاينة الشرائح متاحة", lang)
+        except Exception:
+            pass
         try:
             import pydicom, numpy  # noqa: F401
             return True, _m("CBCT slice preview available with pydicom", "معاينة الشرائح متاحة", lang)

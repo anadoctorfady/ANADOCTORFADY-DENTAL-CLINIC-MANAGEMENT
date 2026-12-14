@@ -1,18 +1,18 @@
 """Vivid rotating row colours for every row-based table/list.
 
-Owner's words (round 40): the information rows must be in different
+user's words: the information rows must be in different
 colours, NOT the app's basic colours, "to give the app life and make
 payments easy to distinguish — every row a different colour from the
-row before and after it". Round 43 extended the rotation from the
+row before and after it". extended the rotation from the
 two money lists to EVERY table/list + the thumbnail grids (zebra.py
 delegates here). Meaning FOREGROUNDS survive: ttk tag precedence
-follows tag CREATION order (probed 2026-11-22), and every meaning
+follows tag CREATION order (probed ), and every meaning
 tag in the app is configured before the first striping call on its
 tree; the vivid tag goes FIRST in a row's tag list, so meaning tags
 keep precedence for the properties they set. The same colours serve
 BOTH themes with dark text (#2C241D).
 
-Round 48 (owner override 2026-11-23 14:39, superseding his round-41
+(user override 14:39, superseding his round-41
 saturation feedback and his round-47 violet approval of the same
 day): the palette is EXACTLY the five round-40 colours visible in
 gallery shot 137 — no colour added, none substituted — REORDERED
@@ -31,7 +31,7 @@ Adjacent gaps INCLUDING the pink -> blue wrap: 168.5 / 141.6 /
 lavender, 49.9 degrees apart) are NOT neighbours in this cycle.
 Dark text measures 10.98–12.58:1 on the five (>= 4.5 by a wide
 margin).
-SELECTION DISTINCTNESS, stated honestly for round 48: against the
+SELECTION DISTINCTNESS, stated honestly for against the
 selection (#7C3AED bg + white text, hue 262.1) every row colour
 stands 4.10–4.70:1 in luminance — beyond even the old round-40
 >= 4:1 reading. Four colours also sit 61.5–130.0 degrees from the
@@ -100,7 +100,7 @@ def vivid_tree(tree):
 
 
 def vivid_listbox(lb):
-    """Round 43: the same rotation for tk.Listbox surfaces (picker
+    """the same rotation for tk.Listbox surfaces (picker
     and manager lists, picker popups, appointment day/slot lists).
     A RoundedListbox is unwrapped to its inner Listbox. Selection
     colours are set per row so the violet selection stands off

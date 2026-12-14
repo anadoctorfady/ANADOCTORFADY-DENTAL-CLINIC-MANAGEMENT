@@ -1,4 +1,4 @@
-"""Round 15 clinical-table style (2026-11-10).
+"""clinical-table style.
 
 The four clinical tables (complaint / symptoms / diagnosis /
 procedures) live in the app's MAIN iOS27 colour family (violet /
@@ -14,10 +14,10 @@ per table (also the Add-button fill, white on it). Dark mode: deep
 saturated fills, near-white text (#F5F0EB) + white titles (the Add
 button reuses the table fill, white on it).
 
-Also here: r15_t() (round-15 strings, same fallback pattern as
+Also here: r15_t (round-15 strings, same fallback pattern as
 template_manager._r15), the clipboard bind shared by the tables,
 the internal-wheel bind that makes a compact (height=2) field scroll
-INSIDE itself instead of scrolling the page, and build_field_row()
+INSIDE itself instead of scrolling the page, and build_field_row
 (the compact field + small notes field + picker button row).
 <200 lines."""
 import tkinter as tk
@@ -67,7 +67,7 @@ def contrast_ratio(fg, bg):
 
 def r15_t(key, lang="en"):
     """Round-15 string: prefer strings_r15_clinical (the coordinator
-    wires it into t() later); fall back to t() meanwhile."""
+    wires it into t later); fall back to t meanwhile."""
     d = _R15_AR if lang == "ar" else _R15_EN
     return d.get(key) or t(key, lang)
 
@@ -109,7 +109,7 @@ def bind_inner_wheel(widget):
 
 def build_field_row(tab, frm, kind, widget_attr, label, height=2):
     """One compact labelled field on a coloured table: the main Text
-    (height 2 -- about half the old 3-line fields; width=1, R53: the 80-char default requested ~888px, pushing its scrollbar off the panel and the four-panel grid to 3736px wide -- pack expand still gives it the full leftover width) on the left with
+    (height 2 -- about half the old 3-line fields; width=1, the 80-char default requested ~888px, pushing its scrollbar off the panel and the four-panel grid to 3736px wide -- pack expand still gives it the full leftover width) on the left with
     its own thin scrollbar, a SMALL notes Text beside it on the
     right, and the template picker button in the header row. The
     Text backgrounds ARE the table colour (not white), so the table
@@ -144,7 +144,7 @@ def build_field_row(tab, frm, kind, widget_attr, label, height=2):
     bind_field(tab, note, f"{kind}_note")
     bind_inner_wheel(note)
     btn = attach_picker_button(hdr, kind, txt, tab.current_user)
-    # Round 19: tables are quarter-width (one row of four), so the
+    # tables are quarter-width (one row of four), so the
     # picker button is ICON-ONLY here - the full "📋 Templates"
     # text (90px) + the field label would clip past the table edge
     # at the real app width. Same button, same picker command.
@@ -154,7 +154,7 @@ def build_field_row(tab, frm, kind, widget_attr, label, height=2):
     return txt
 
 
-# Round 19 (items 3 + 7): stacked-section colours for the clinical
+# (items 3 + 7): stacked-section colours for the clinical
 # RIGHT area (history / referrals) and the patient-info block.
 # Every section frame colour is CLEARLY different from the app
 # background and panel in BOTH themes (asserted programmatically

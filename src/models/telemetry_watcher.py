@@ -1,17 +1,17 @@
 """Telemetry watcher: send as soon as a connection is available.
 
-Started by telemetry.maybe_send_async() in a daemon thread; the
-shell call site is unchanged. Behaviour (owner's orders, 2026-11-28
-and 2026-11-29): try at once, then retry every 60 seconds while a
+Started by telemetry.maybe_send_async in a daemon thread; the
+shell call site is unchanged. Behaviour (user's orders,
+and ): try at once, then retry every 60 seconds while a
 configured destination is due and failing, so the stats go out
 within a minute of the connection coming back. Once a destination
 has sent, the PERIODIC send waits out its hour ("at most once per
 hour per destination" stays, with separate server/Firebase
 last-sent clocks). While no destination URL is configured at all,
-poll every 5 minutes, so a URL the owner sets mid-run is picked up
+poll every 5 minutes, so a URL the user sets mid-run is picked up
 without a restart. A 401/403 denial backs off for an hour instead
 of retrying — it is a config error, not a lost connection.
-RECONNECTION (2026-11-29): the loop probes each configured
+RECONNECTION: the loop probes each configured
 destination every 5 seconds with a bare TCP connect (cheap: no
 HTTP, no TLS, no data — any successful connect counts as online,
 only a connection error counts as offline). On an offline→online

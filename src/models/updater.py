@@ -1,4 +1,4 @@
-"""Semi-automatic update (round 44, owner-approved design): at
+"""Semi-automatic update (user-approved design): at
 most once per 24 hours the app quietly asks GitHub Releases for
 the latest ANADOCTORFADY release; when its tag is strictly newer
 than APP_VERSION and was not dismissed, the UI offers a one-click
@@ -10,7 +10,7 @@ its own — the download happens only from the dialog's button
 The repo path is hardcoded ON PURPOSE: it is this app's own
 public home and its one update source. (The Firebase stats URL
 stays a setting — a stranger's build must never route stats to
-the owner's database; updates are the opposite case.)
+the user's database; updates are the opposite case.)
 """
 import json
 import os

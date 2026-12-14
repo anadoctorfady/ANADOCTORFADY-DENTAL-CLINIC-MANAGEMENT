@@ -1,6 +1,6 @@
-"""Round 23 item 3: treated-tooth procedure text for the chart.
+"""treated-tooth procedure text for the chart.
 
-Round 16 gave treated teeth a persistent tick + accent border
+gave treated teeth a persistent tick + accent border
 (chart_status.treated_teeth, from the procedures / diagnoses
 tables' comma-joined tooth_number). This module adds the TEXT
 behind that mark, so what was done on a tooth is readable at a
@@ -23,7 +23,7 @@ keep its round-16/17 job (toggle selection + insert the number
 into the four clinical fields), so the history popup opens on
 DOUBLE-click on a treated tooth, or on a single click on its
 tick / count badge (those labels are not part of the toggle
-binding). Both call DentalChartFrame.show_tooth_history().
+binding). Both call DentalChartFrame.show_tooth_history.
 <200 lines."""
 import tkinter as tk
 

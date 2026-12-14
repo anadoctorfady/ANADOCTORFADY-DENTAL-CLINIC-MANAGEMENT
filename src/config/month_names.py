@@ -1,11 +1,11 @@
-"""Round 52, Section D: regional Arabic Gregorian month names.
+"""Section D: regional Arabic Gregorian month names.
 
 Arabic month names differ by region -- the Levant uses the
-Syriac-derived names (كانون الثاني، شباط، ...), Egypt & the Gulf
-use the transliterated Latin names (يناير، فبراير، ...), and the
-Maghreb has its own forms (جانفي، فيفري، ...). The owner picks the
+Syriac-derived names (كانون الثاني، شباط،...), Egypt & the Gulf
+use the transliterated Latin names (يناير، فبراير،...), and the
+Maghreb has its own forms (جانفي، فيفري،...). the user picks the
 set once in Settings (key `ar_month_names`, DEFAULT "levant");
-every Arabic Gregorian month display routes through months_ar().
+every Arabic Gregorian month display routes through months_ar.
 
 English month names and the Hijri month names (utils/hijri_age.py)
 are NOT here and are untouched by the choice.

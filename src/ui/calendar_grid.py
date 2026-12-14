@@ -14,18 +14,18 @@ WEEKDAYS_EN = ["Monday", "Tuesday", "Wednesday", "Thursday",
 WEEKDAYS_AR = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس",
                "الجمعة", "السبت", "الأحد"]
 WEEKDAYS_SHORT_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-# R52: the calendar header shows the FULL Arabic weekday names
-# (WEEKDAYS_AR) -- the old abbreviated header row (اثن، ثلا، ...)
-# is gone by owner request; English headers keep the short forms.
+# the calendar header shows the FULL Arabic weekday names
+# (WEEKDAYS_AR) -- the old abbreviated header row (اثن، ثلا،...)
+# is gone by user request; English headers keep the short forms.
 WEEKDAYS_SHORT_AR = WEEKDAYS_AR
-# Month names live in ONE central module (R52, Section D): the
+# Month names live in ONE central module: the
 # Arabic set follows the Settings choice (Levant default).
 from src.config.month_names import MONTHS_EN, MONTH_SETS  # noqa: E402
 
 MONTHS_AR = MONTH_SETS["egypt_gulf"]  # legacy alias; display code
-# routes through month_names.current_month_name_ar() instead.
-# Round 18 (W4): day-cell tint by the day's WORST computed attendance
-# (absent > late > attended). Round 24: tints STRENGTHENED (the pale
+# routes through month_names.current_month_name_ar instead.
+# (W4): day-cell tint by the day's WORST computed attendance
+# (absent > late > attended). tints STRENGTHENED (the pale
 # round-18 washes were hard to spot against the panel) + a light
 # attended tint added. (bg, fg) per mode — every fg >= 4.5:1 on its
 # bg (worst 6.26:1, dark late); each bg is a saturated family colour.
@@ -57,7 +57,7 @@ def time_slots():
 
 
 def next_weekday(from_date, weekday):
-    """Next date on/after from_date whose weekday() == weekday (Mon=0)."""
+    """Next date on/after from_date whose weekday == weekday (Mon=0)."""
     d = from_date
     while d.weekday() != weekday:
         d += timedelta(days=1)
@@ -71,14 +71,14 @@ class MonthCalendar(RoundedFrame):
         from src.config.theme import current, is_dark
         self.t = current()
         self._dark = is_dark()
-        self.day_status = {}  # date -> worst attendance status (round 18)
+        self.day_status = {}  # date -> worst attendance status
         super().__init__(parent, bg=self.t["panel"], border=self.t["border"],
                          radius=RADIUS_PANEL, **kw)
         self.on_select, self.lang = on_select, lang
         today = date.today()
         self.year, self.month, self.selected = today.year, today.month, today
         self.marked = set()  # dates with appointments -> dotted
-        self._suspend = 0; self._dirty = False  # R21 item 11: render batching
+        self._suspend = 0; self._dirty = False  # render batching
         self._day_btns = {}
         hdr = tk.Frame(self.inner, bg=self.t["panel"])
         hdr.pack(fill="x", padx=6, pady=(6, 2))
@@ -103,7 +103,7 @@ class MonthCalendar(RoundedFrame):
                               bg=self.t["panel"], fg=self.t["text"], padx=2, pady=2, radius=RADIUS_BTN,
                               command=lambda r=r, c=c: self._click(r, c))
                 b.grid(row=r + 1, column=c, sticky="nsew", padx=1, pady=1)
-                grid.rowconfigure(r + 1, weight=0)  # R53: day rows keep their content height and never stretch (a taller mid sibling used to stretch all six rows and squeeze the table below the fold)
+                grid.rowconfigure(r + 1, weight=0)  # day rows keep their content height and never stretch (a taller mid sibling used to stretch all six rows and squeeze the table below the fold)
                 self._day_btns[(r, c)] = b
         self._render()
 
@@ -135,7 +135,7 @@ class MonthCalendar(RoundedFrame):
             self.on_select(d)
 
     def _render_soon(self):
-        """Render now, or (inside a batch) once at end_batch()."""
+        """Render now, or (inside a batch) once at end_batch."""
         if self._suspend: self._dirty = True
         else: self._render()
 
@@ -154,7 +154,7 @@ class MonthCalendar(RoundedFrame):
     def set_day_status(self, mapping):
         """{date | 'YYYY-MM-DD': 'absent'|'late'|'attended'|None} —
         the day's WORST attendance (caller computes it, e.g. via
-        models.appointments.day_attendance). Round 24: all three
+        models.appointments.day_attendance). all three
         states tint (attended = green family); pending keeps normal."""
         from src.config.theme import is_dark
         self._dark = is_dark()

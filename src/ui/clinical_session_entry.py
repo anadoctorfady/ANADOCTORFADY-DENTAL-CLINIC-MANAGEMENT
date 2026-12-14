@@ -1,4 +1,4 @@
-"""Round 24: unified-table ENTRY-AREA helpers + session data
+"""unified-table ENTRY-AREA helpers + session data
 fetchers (split from clinical_session.py / _edit for the line cap).
 
 entry_date / entry_tooth / get_money / set_money read and write

@@ -1,5 +1,5 @@
-"""Batched procedure lookups for attendance (Round 51) + per-appointment
-attribution (Round 64).
+"""Batched procedure lookups for attendance + per-appointment
+attribution.
 
 attendance_batch used to run one SQL query per (patient, day)
 pair -- ~500 queries for one appointments-board load, ~1000 with
@@ -7,18 +7,18 @@ the duplicate day_attendance pass. proc_list_map answers for a
 whole set of pairs with a handful of chunked queries instead
 (files x days, chunked by 400 bind variables each).
 
-Round 64: the day's FIRST procedure used to be applied to EVERY
+the day's FIRST procedure used to be applied to EVERY
 appointment that patient had that day, so a procedure written for
 one visit marked a second, missed appointment the same day
 attended (procedure before it) or late (procedure >1h after it) --
-the owner saw "late" for patients who never came. Now each
+the user saw "late" for patients who never came. Now each
 procedure is attributed to at most ONE appointment -- the nearest
 that day (attribute_first) -- and an appointment is classified
 from its EARLIEST attributed procedure. One appointment a day
 behaves exactly as before (every procedure attributes to it).
-No distance cap: a procedure hours BEFORE still counts (R18
+No distance cap: a procedure hours BEFORE still counts (
 case d) and a genuinely late arrival stays late however late.
-first_proc_map is kept for the R51 contract (earliest per pair).
+first_proc_map is kept for the contract (earliest per pair).
 """
 _CHUNK = 400
 
@@ -59,8 +59,8 @@ def proc_list_map(cur, todo_values, proc_dt):
 def first_proc_map(cur, todo_values, proc_dt):
     """{(file_number, 'YYYY-MM-DD'): earliest procedure datetime}
     for the requested pairs; pairs without a parseable procedure
-    that day are absent from the result. Kept for the R51
-    contract; attendance now uses proc_list_map (R64)."""
+    that day are absent from the result. Kept for the
+    contract; attendance now uses proc_list_map."""
     return {k: v[0]
             for k, v in proc_list_map(cur, todo_values, proc_dt).items()}
 
@@ -143,7 +143,7 @@ def attribute_for(cur, patient_file, date_str, time_str, appt_dt,
     its (file, date, time) triple) among the day's appointments,
     else None. Single-pair path (attendance_for); the batch path
     runs the same attribution over day_appts_map + proc_list_map
-    directly, so the two agree (R51 pin)."""
+    directly, so the two agree."""
     dstr = str(date_str)[:10]
     pair = [(patient_file, dstr, appt_dt)]
     slots, mine = slots_for(

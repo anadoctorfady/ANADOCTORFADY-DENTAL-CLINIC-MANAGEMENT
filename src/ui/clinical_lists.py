@@ -1,9 +1,9 @@
-"""Clinical history lists (round 18 item 6; round 23; round 24).
-<200 lines. Round 24: the headed History section + Diagnosis /
+"""Clinical history lists (item 6;; ).
+<200 lines. the headed History section + Diagnosis /
 Procedures notebook are SUPERSEDED by the unified clinical table
 (clinical_session builds tab.history_section/tree_history);
 build_history_section stays for legacy hosts. Live jobs here:
-the bottom notebook (Financial / X-Rays / Scans), referrals, load()."""
+the bottom notebook (Financial / X-Rays / Scans), referrals, load."""
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 from datetime import datetime
@@ -12,35 +12,34 @@ import shutil
 from src.config.strings import t
 from src.config.strings_r18_clinical import r18_t
 from src.config.theme import current, RADIUS_TABLE
-from src.config.settings import XRAYS
 from src.models.database import get_connection; from src.models.history_money import money_map
 from src.ui.scans_tab import build_scans_section; from src.ui.rounded import rounded_button; from src.ui.rounded_frame import RoundedFrame; from src.ui import clinical_referrals as _ref
-from src.ui.vivid_rows import ensure_vivid_style, vivid_tree  # R40 item 2
+from src.ui.vivid_rows import ensure_vivid_style, vivid_tree
 from src.config.theme import is_dark; from src.ui.clinical_table_style import stack_color
 from src.ui import clinical_edit as _edit; from src.ui import clinical_history as _hist; from src.ui import clinical_xray as _xray
-from src.ui import clinical_payments_review as _review  # R38 zone 3
-# R23: diag/proc trees gained Total/Paid/Remaining after their column.
+from src.ui import clinical_payments_review as _review  # zone 3
+# diag/proc trees gained Total/Paid/Remaining after their column.
 TREES = [("tree_diag", "clinical.hist_diagnosis", ("date", "tooth", "diag", "total", "paid", "remain"), "diagnoses",
           ("visit_date", "tooth_number", "diagnosis")),
          ("tree_proc", "clinical.hist_procedures", ("date", "tooth", "proc", "total", "paid", "remain"), "procedures",
           ("visit_date", "tooth_number", "procedure_done")),
          ("tree_fin", "clinical.hist_financial", ("date", "amount", "doctor", "by", "balance", "kind", "currency"), "financials",
-          ("visit_date", "paid_amount", "currency", "doctor", "entered_by"))]  # R38: tree_fin = the PAYMENTS REVIEW (clinical_payments_review)
+          ("visit_date", "paid_amount", "currency", "doctor", "entered_by"))]  # tree_fin = the PAYMENTS REVIEW (clinical_payments_review)
 COL_KEYS = {"date": "clinical.col_date", "tooth": "clinical.col_tooth",
             "diag": "clinical.col_diag", "proc": "clinical.col_proc",
             "total": "clinical.col_total", "paid": "clinical.col_paid",
             "remain": "clinical.col_remain"}
-HIST_WIDTHS = {"date": 90, "tooth": 60, "diag": 460, "proc": 460, "total": 150, "paid": 150, "remain": 150}  # R17 widths
+HIST_WIDTHS = {"date": 90, "tooth": 60, "diag": 460, "proc": 460, "total": 150, "paid": 150, "remain": 150}  # widths
 XRAY_COL_KEYS = {"date": "clinical.col_xray_date", "path": "clinical.col_path",
                  "desc": "clinical.col_desc"}
 TOP_TREES = ("tree_diag", "tree_proc")  # the "what was done" trees
-FIN_LIST_ROWS = 6  # R28 item 2: bounded visible rows of tree_fin
+FIN_LIST_ROWS = 6  # bounded visible rows of tree_fin
 
 def _ensure_hist_state(tab):
     if not hasattr(tab, "_hist_rows"):
-        tab._hist_rows = {}   # tree attr -> {iid: row dict}
+        tab._hist_rows = {}  # tree attr -> {iid: row dict}
     if not hasattr(tab, "_hist_btns"):
-        tab._hist_btns = {}   # tree attr -> (edit, delete, status, refresh)
+        tab._hist_btns = {}  # tree attr -> (edit, delete, status, refresh)
 
 def _make_tree(tab, nb, spec):
     """One history tab (frame + rounded tree) in notebook `nb`."""
@@ -51,7 +50,7 @@ def _make_tree(tab, nb, spec):
     nb.add(f, text=_review.r38_t("pay.review_title", lang) if attr == "tree_fin" else t(title_key, lang))
     wrap = RoundedFrame(f, bg=th["panel"], border=th["border"], radius=RADIUS_TABLE)
     wrap.pack(fill="both", expand=True, padx=4, pady=4)
-    if attr == "tree_fin":  # R38: current-balance summary atop the review
+    if attr == "tree_fin":  # current-balance summary atop the review
         tab.lbl_pay_summary = tk.Label(f, text="", bg=th["panel"], fg=th["text"], font=("Segoe UI", 9, "bold"), anchor="w")
         tab.lbl_pay_summary.pack(fill="x", padx=6, pady=(4, 0), before=wrap)
     tr = ttk.Treeview(wrap.inner, columns=cols, show="headings",
@@ -65,8 +64,8 @@ def _make_tree(tab, nb, spec):
         tr.column(c, width=HIST_WIDTHS.get(c, 150), minwidth=50,
                   stretch=c not in ("date", "tooth"))
     if attr == "tree_fin":
-        # R28 item 2: the payments list is BOUNDED (6 rows) with its
-        # own vertical scrollbar. R56: NO wheel binding of its own
+        # the payments list is BOUNDED (6 rows) with its
+        # own vertical scrollbar. NO wheel binding of its own
         # any more -- the wheel over this table scrolls the page
         # (wheel_scroll.install_page_wheel, the global page-scroll
         # rule); the scrollbar still scrolls the list itself.
@@ -85,12 +84,12 @@ def _make_tree(tab, nb, spec):
     return f
 
 def build_history_section(tab, parent):
-    """LEGACY (R24: superseded by clinical_session.build_unified):
+    """LEGACY:
     headed History section + Diagnosis / Procedures notebook."""
     th = current()
     lang = getattr(tab.app, "lang", "en")
     _ensure_hist_state(tab)
-    section = tk.Frame(parent, bg=stack_color("history", is_dark()))  # R19 item 7: own colour
+    section = tk.Frame(parent, bg=stack_color("history", is_dark()))  # own colour
     section.pack(fill="x", pady=4)
     tab.history_section = section
     tk.Label(section, text=r18_t("r18.clinical.history_heading", lang),
@@ -120,12 +119,12 @@ def build_notebook(tab, parent):
             _make_tree(tab, nb, spec)
     f4 = tk.Frame(nb, bg=th["panel"])
     nb.add(f4, text=t("clinical.hist_xrays", lang))
-    _xray.build_xray_section(tab, f4)  # R27: thumbnail grid + viewer
+    _xray.build_xray_section(tab, f4)  # thumbnail grid + viewer
     tab.scans_frame = None
     rebuild_scans(tab, tab.patient_id); _ref.build_referrals_section(tab, parent)
 
 def _hist_buttons(tab, parent, attr, table):
-    """LEGACY diag/proc Edit/Delete row (24h rule); R24 sessions
+    """LEGACY diag/proc Edit/Delete row (24h rule); sessions
     use clinical_session_edit instead."""
     lang = getattr(tab.app, "lang", "en")
     th = current()
@@ -174,19 +173,19 @@ def rebuild_scans(tab, patient_id):
     tab.history_nb.add(tab.scans_frame, text=t("clinical.hist_scans", getattr(tab.app, "lang", "en")))
 
 def add_xray(tab):
-    # R25 item 2: multi-file batch lives in clinical_xray (line limit).
+    # multi-file batch lives in clinical_xray (line limit).
     _xray.add_xrays(tab)
 
 def load(tab, fid):
-    """Reload the per-patient lists (R24: Financial + X-Ray trees,
-    scans, referrals + the unified History; R40: the two money
+    """Reload the per-patient lists (Financial + X-Ray trees,
+    scans, referrals + the unified History; the two money
     lists wear vivid rotating rows, the rest keep zebra)."""
     tab.patient_id = fid
     _ensure_hist_state(tab)
-    _review.fill_review(tab, fid)  # R38: payments review (was: raw financials rows)
-    _xray.refresh_xray_grid(tab, fid)  # R27: thumbnail grid, no tree
+    _review.fill_review(tab, fid)  # payments review (was: raw financials rows)
+    _xray.refresh_xray_grid(tab, fid)  # thumbnail grid, no tree
     rebuild_scans(tab, fid); _ref.refresh_referrals(tab, fid); _hist.refresh_history(tab, fid)
-    [vivid_tree(getattr(tab, a)) for a in ("tree_fin",) if getattr(tab, a, None) is not None]  # R40: vivid rotation (was R21 zebra)
+    [vivid_tree(getattr(tab, a)) for a in ("tree_fin",) if getattr(tab, a, None) is not None]  # vivid rotation (was zebra)
     try:  # selection is gone after a reload: session buttons off
         from src.ui.clinical_session_edit import sync_edit_buttons
         sync_edit_buttons(tab)

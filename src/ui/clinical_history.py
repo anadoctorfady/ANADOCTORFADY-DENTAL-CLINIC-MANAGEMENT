@@ -1,17 +1,17 @@
-"""The session tree of the UNIFIED clinical table (R23 tree,
-R24 home: clinical_session._build_records).
+"""The session tree of the UNIFIED clinical table (tree,
+home: clinical_session._build_records).
 
 One row per visit session (patient + date + treated tooth set)
 showing the four clinical fields AND that session's Total / Paid
 / Remaining (src.models.history_money: financial rows matched on
 patient + visit_date + exact tooth set, summed; no matching row
--> blank money cells). Round 24: the Diagnosis / Procedures
+-> blank money cells). the Diagnosis / Procedures
 sub-trees are GONE -- this tree IS the record list, with Edit /
 Delete on its rows (clinical_session_edit / _delete); the
 Remaining cell DISPLAYS max(Total - Paid, 0) (a session's raw
 remaining can go negative when it settles earlier debt).
 
-Column order (item 1): date + tooth stay fixed at the start;
+Column order date + tooth stay fixed at the start;
 the clinical columns follow the app language -- EN left-to-right
 complaint, symptom, diagnosis, procedure; AR left-to-right
 procedure, diagnosis, symptom, complaint, so reading from the
@@ -21,7 +21,7 @@ The tree is built at tab-build time from the app language (the
 UI is rebuilt on language toggle), so the order is per-language
 by construction.
 
-The Recent Payments panel was removed in round 23 (its content
+The Recent Payments panel was removed in (its content
 is these money columns now); its one unique behaviour -- click a
 payment to see its detail -- is migrated here: double-clicking a
 History row WITH money opens the same payment-detail dialog the
@@ -35,7 +35,7 @@ from src.config.theme import current, RADIUS_TABLE
 from src.models.history_money import session_rows
 from src.ui.clinical_table_style import r15_t
 from src.ui.rounded_frame import RoundedFrame
-from src.ui.vivid_rows import ensure_vivid_style, vivid_tree  # R40
+from src.ui.vivid_rows import ensure_vivid_style, vivid_tree
 
 CLINICAL_COLS = ("complaint", "symptom", "diagnosis", "procedure")
 COL_KEYS = {"date": "clinical.col_date", "tooth": "clinical.col_tooth",
@@ -54,7 +54,7 @@ _VALUE_KEY = {"remain": "remaining"}  # column id -> session dict key
 def clinical_display_order(lang):
     """Clinical kinds in on-screen left-to-right order for `lang`:
     EN keeps complaint..procedure; AR reverses it so complaint is
-    rightmost (round 23 item 1, shared by tables + History)."""
+    rightmost (item 1, shared by tables + History)."""
     return CLINICAL_COLS if lang != "ar" else tuple(reversed(CLINICAL_COLS))
 
 
@@ -71,12 +71,12 @@ def _fmt(value):
 
 
 def flat_cell(value):
-    """Display form of a text cell (R41 item 4): line breaks in the
+    """Display form of a text cell: line breaks in the
     stored clinical text become ' | ' (the separator session_rows
     already joins with). A Treeview row is ONE fixed-height line,
     so a raw newline left only the first line readable — the rest
     clipped (X11) or spilling over the rows below with the row
-    colour/selection painting only the first line (owner's Windows
+    colour/selection painting only the first line (user's Windows
     report). Stored data is NOT changed: Edit reloads the full
     multi-line text, and reports print it as written."""
     if not isinstance(value, str) or ("\n" not in value and "\r" not in value):
@@ -90,7 +90,7 @@ def money_values(mmap, row):
     """(total, paid, remaining) cell values for one diagnoses /
     procedures row dict, from a history_money.money_map: the
     session's summed money, or blanks when no financial row
-    matches this row's date + tooth set (round 23 item 2a -- the
+    matches this row's date + tooth set (item 2a -- the
     per-kind history trees show the same money as the unified
     History tree)."""
     from src.models.history_money import parse_teeth
@@ -108,7 +108,7 @@ def build_history_tree(tab, parent):
     tab.history_columns = cols
     wrap = RoundedFrame(parent, bg=th["panel"], border=th["border"], radius=RADIUS_TABLE)
     wrap.pack(fill="x", padx=4, pady=2)
-    # R40 item 2: the session table wears the vivid rotating rows.
+    # the session table wears the vivid rotating rows.
     tree = ttk.Treeview(wrap.inner, columns=cols, show="headings", height=5,
                         style=ensure_vivid_style())
     for c in cols:
@@ -118,9 +118,9 @@ def build_history_tree(tab, parent):
     tree.pack(fill="both", expand=True)
     tab.tree_history = tree
     tab._history_sessions = []
-    # Round 24: double-click loads the session into the entry area
+    # double-click loads the session into the entry area
     # for editing when the tab provides the hook (the unified
-    # table does); the R23 payment-detail dialog stays the
+    # table does); the payment-detail dialog stays the
     # fallback for hook-less hosts.
     def _dbl(_e=None):
         hook = getattr(tab, "on_session_dblclick", None)
@@ -147,7 +147,7 @@ def refresh_history(tab, fid):
         values = []
         for c in cols:
             if c == "remain":
-                # R24 display rule: max(Total - Paid, 0); blank when
+                # display rule: max(Total - Paid, 0); blank when
                 # the session has no financial row at all.
                 values.append("" if s["total"] is None else
                               _fmt(max(float(s["total"]) - float(s["paid"] or 0), 0.0)))
@@ -157,7 +157,7 @@ def refresh_history(tab, fid):
                 values.append(s[_VALUE_KEY.get(c, c)])
         tree.insert("", "end", iid=f"hist{idx}",
                     values=tuple(flat_cell(v) for v in values))
-    vivid_tree(tree)  # R40 item 2: vivid rotation (was R21 zebra)
+    vivid_tree(tree)  # vivid rotation (was zebra)
 
 
 def selected_session(tab):
@@ -175,7 +175,7 @@ def selected_session(tab):
 
 
 def show_history_payment_detail(tab):
-    """Migrated Recent-Payments behaviour (round 23 item 2b):
+    """Migrated Recent-Payments behaviour (item 2b):
     the payment-detail dialog for the selected session's money.
     Rows without money (no matching financial row) do nothing.
     Returns True when a dialog was shown."""

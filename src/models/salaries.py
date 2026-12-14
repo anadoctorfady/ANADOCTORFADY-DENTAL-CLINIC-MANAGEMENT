@@ -18,7 +18,7 @@ def _now():
 
 
 def _lang(lang):
-    """Round 17: messages are single-language; lang=None -> app language."""
+    """messages are single-language; lang=None -> app language."""
     if lang in ("en", "ar"):
         return lang
     try:

@@ -1,4 +1,4 @@
-"""Round 27 strings: thumbnail gallery + large image viewer.
+"""thumbnail gallery + large image viewer.
 
 EN/AR dicts merged by src/config/strings.py. The tile glyphs
 "DICOM" / "3D" are language-neutral technical acronyms and live

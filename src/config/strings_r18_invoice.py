@@ -1,8 +1,8 @@
-"""Round 18 (item 8) invoice strings: the patient invoice (detailed /
+"""invoice strings: the patient invoice (detailed /
 summary) + its print-preview kind control + the clinical "Print
 invoice" button. Same pattern as strings_r16_print.py: this module is
-standalone (inv_t()) until the coordinator merges EN/AR into
-src/config/strings.py; invoice code imports inv_t() from HERE.
+standalone (inv_t) until the coordinator merges EN/AR into
+src/config/strings.py; invoice code imports inv_t from HERE.
 Single-language purity: EN holds no Arabic, AR holds no English
 labels (the app name ANADOCTORFADY and currency codes are data, not
 labels). <200 lines.

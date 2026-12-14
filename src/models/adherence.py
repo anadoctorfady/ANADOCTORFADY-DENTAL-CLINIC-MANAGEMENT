@@ -1,4 +1,4 @@
-"""Appointment adherence (Round 55, Section C).
+"""Appointment adherence (Section C).
 
 DISPLAY ONLY: colours the patient's name in the patient list from
 the attendance of their LAST 3 APPOINTMENTS, and builds the small
@@ -84,7 +84,7 @@ def last3_appointments(patient_file, now=None):
 
 
 def adherence_for_files(file_numbers, now=None):
-    """{file_number: (colour_or_None, [(date, status), ...])} for
+    """{file_number: (colour_or_None, [(date, status),...])} for
     many patients in ONE appointments query + ONE attendance
     batch (load_patients lists up to 500 rows)."""
     now = now or datetime.now()
@@ -122,7 +122,7 @@ def adherence_for_files(file_numbers, now=None):
 
 
 def reminder_line(entries, lang="en"):
-    """'2026-11-20 Attended · 2026-11-13 Late' for the header
+    """'Attended · Late' for the header
     strip's adherence cell; '' when there are no entries."""
     if not entries:
         return ""

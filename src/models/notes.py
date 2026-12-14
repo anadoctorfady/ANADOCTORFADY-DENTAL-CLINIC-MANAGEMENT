@@ -62,7 +62,7 @@ def list_notes(conn, patient_id):
         (patient_id,)).fetchall()
     return [dict(r) for r in rows]
 def fetch_notes(patient_id):
-    """list_notes() with its own connection (used by the PDF builder)."""
+    """list_notes with its own connection (used by the PDF builder)."""
     conn = get_connection()
     try:
         return list_notes(conn, patient_id)

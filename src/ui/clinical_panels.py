@@ -1,4 +1,4 @@
-"""Patient panels on the clinical page (round 15+). Round 23
+"""Patient panels on the clinical page (+).
 (item 2b): the Recent Payments panel is REMOVED -- the History
 trees now carry each session's Total / Paid / Remaining
 (clinical_history.py / history_money.py) and its row-click
@@ -9,11 +9,11 @@ superseded by the pinned header's Health lines and the Rx
 summary panel by the shell column's Prescriptions section.
 PANELS keeps all four entries as the colour catalogue and the
 format_* / last_payments helpers stay (data tests use them);
-build_panels() takes a `kinds` subset and refresh_panels()
+build_panels takes a `kinds` subset and refresh_panels
 fills only built panels. Each built panel: a BROWN header bar
 (#7A3F16, white text) and a body in the iOS27 colour family
 (table_colors), a DIFFERENT colour per panel.
-refresh_right_panels() (round-16 contract) is the canonical
+refresh_right_panels (round-16 contract) is the canonical
 refresh entry point; headers collapse / expand on click
 (clinical_panel_interact). Empty states show a bilingual
 "none" message and never crash on nulls. <200 lines."""
@@ -33,8 +33,8 @@ PANELS = (("meds", "r15.panels.meds_title", "complaint"),
           ("procedures", "r15.panels.proc_title", "diagnosis"),
           ("rx", "r15.panels.rx_title", "procedure"))
 PANEL_LIMIT = 4
-# Panels built in the app (main scroll flow): round 23 removed
-# "payments", round 24 removed "procedures" (unified table now).
+# Panels built in the app (main scroll flow): removed
+# "payments", removed "procedures" (unified table now).
 MAIN_PANELS = ()
 
 
@@ -127,7 +127,7 @@ def format_rx(rows, lang):
 
 
 def build_panels(tab, parent, kinds=MAIN_PANELS):
-    """Create the `kinds` panels (round 23 default: procedures
+    """Create the `kinds` panels (default: procedures
     only). Sets tab.panel_texts / tab.panel_frames; fills them
     for the current patient (or the no-patient message)."""
     lang = getattr(tab.app, "lang", "en")
@@ -146,7 +146,7 @@ def build_panels(tab, parent, kinds=MAIN_PANELS):
         tk.Label(hdr, text=r15_t(title_key, lang), bg=BROWN_HEADER, fg="white",
                  font=("Segoe UI", 9, "bold")).pack(anchor="w", padx=8, pady=3)
         body = RoundedText(frm.inner, height=3, width=1, wrap="word", bg=cols["bg"],
-                           fg=cols["body_fg"], font=("Segoe UI", 9), state="disabled")  # R53: width=1 -- the Text default (80 chars) requested ~888px per panel and pushed the clinical scroll flow far past the window width
+                           fg=cols["body_fg"], font=("Segoe UI", 9), state="disabled")  # width=1 -- the Text default (80 chars) requested ~888px per panel and pushed the clinical scroll flow far past the window width
         body.pack(fill="x", padx=6, pady=4)
         tab.panel_texts[key] = body
     tab._panels_fid = "unfilled"  # sentinel: first refresh always fills
@@ -156,7 +156,7 @@ def build_panels(tab, parent, kinds=MAIN_PANELS):
 
 
 def refresh_right_panels(tab):
-    """Canonical entry point (round 16 contract): re-read the current
+    """Canonical entry point (contract): re-read the current
     patient's panels and repopulate them. The Rx worker calls this
     from the Rx save path."""
     refresh_panels(tab, force=True)
@@ -193,7 +193,7 @@ def refresh_panels(tab, force=False):
     for key, ls in lines.items():
         body = tab.panel_texts.get(key)
         if body is None:
-            continue  # round 22: panel not built in this layout
+            continue  # panel not built in this layout
         body.configure(state="normal")
         body.delete("1.0", tk.END)
         body.insert("1.0", "\n".join(ls))

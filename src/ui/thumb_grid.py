@@ -1,8 +1,8 @@
-"""Round 27: thumbnail grid for patient files (X-Rays + Scans).
+"""thumbnail grid for patient files (X-Rays + Scans).
 
 Replaces the round-25 list+preview presentation in both sections
 with a wrapping grid of tiles: one tile per stored file, a PIL
-thumbnail (or a type glyph for .dcm / 3D / other files) and the
+thumbnail (or a type glyph for.dcm / 3D / other files) and the
 SAVED NAME under it. Single click selects (accent border + bold
 name); double click calls on_open (large viewer / detail view --
 wired by the host section). No storage path is ever displayed:
@@ -121,7 +121,7 @@ class ThumbGrid(tk.Frame):
 
     def _build_tile(self, idx, item):
         th = current()
-        bg = PALETTE[idx % len(PALETTE)]  # R43: vivid rotation (was zebra pair)
+        bg = PALETTE[idx % len(PALETTE)]  # vivid rotation (was zebra pair)
         tile = tk.Frame(self, width=TILE_W, height=TILE_H, bg=bg,
                         highlightthickness=2,
                         highlightbackground=th["border"],

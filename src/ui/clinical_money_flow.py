@@ -1,11 +1,11 @@
-"""Round 40 (item 1): money flow of the ONE payment place.
+"""money flow of the ONE payment place.
 
 The unified session entry is the only money entry now. Its Save
 covers every money case through ONE split rule, computed from
 session_money.payment_cap (the round-24 cap, unchanged):
 
-  session_paid = min(Paid, max(cap, 0))   — what the session absorbs
-  excess       = Paid - session_paid      — recorded as a round-38
+  session_paid = min(Paid, max(cap, 0)) — what the session absorbs
+  excess = Paid - session_paid — recorded as a round-38
                                             standalone payment row
                                             (patient CREDIT)
 
@@ -13,7 +13,7 @@ session_money.payment_cap (the round-24 cap, unchanged):
 - Overpayment: the session absorbs up to the cap; the excess lands
   as an advance (credit) row and the user is told (bilingual info).
 - Pure advance (Paid > 0, no tooth, no clinical text, Total 0):
-  save_advance() records the standalone row directly.
+  save_advance records the standalone row directly.
 
 The payment Note from the entry (tab.e_pay_note) is applied to
 every money row the save creates. All refusals that existed stay:

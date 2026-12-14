@@ -1,4 +1,4 @@
-"""Round 16 item 14: right-panel interactivity.
+"""right-panel interactivity.
 
 - Click a panel header to expand / collapse that panel (the body is
   hidden, the header gains a ▸/▾ marker; the state survives panel

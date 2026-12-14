@@ -1,4 +1,4 @@
-"""Round 24: Cancel-edit + Delete for unified-table sessions
+"""Cancel-edit + Delete for unified-table sessions
 (split from clinical_session_edit.py for the line cap).
 
 Delete gates (see clinical_session_edit for the full matrix):

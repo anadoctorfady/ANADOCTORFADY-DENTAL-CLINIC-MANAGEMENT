@@ -1,10 +1,10 @@
-"""Round 16 worker C (printing / PDF / About) strings.
+"""worker C (printing / PDF / About) strings.
 
 New strings ONLY — this module is merged into src/config/strings.py
 by the integration worker (add the same try/except merge block the
 other strings_r15_* modules use). UI code must NOT import strings.py
 for these keys until that merge lands; print_preview.py reads them
-via pp_t() here. Report text (footer / labels) lives here too so
+via pp_t here. Report text (footer / labels) lives here too so
 pdf_report.py and tests share one source of truth.
 """
 EN = {
@@ -42,7 +42,7 @@ def pp_t(key, lang="en"):
     return (AR if lang == "ar" else EN).get(key, EN.get(key, key))
 
 
-# Round 23 (owner decision 2026-11-17, PRINT ONLY): the former
+# (, PRINT ONLY): the former
 # FOOTER_EN / FOOTER_AR "completely free / Sadaqah Jariyah" sentence
 # is REMOVED from all printed documents and their previews, and its
 # text no longer lives here. The names survive ONLY as empty

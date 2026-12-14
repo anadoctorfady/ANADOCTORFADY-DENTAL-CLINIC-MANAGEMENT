@@ -1,8 +1,8 @@
-"""Round 49 Section G strings: the Statistics dashboard.
+"""Section G strings: the Statistics dashboard.
 Keys prefixed "stats.". Coordinator merges into strings.py with:
 from src.config.strings_r49_stats import EN as _a, AR as _b; EN.update(_a); AR.update(_b)
-Until merged, finance_stats reads through stats_t() below (this
-module first, then t()). EN values carry no Arabic; AR values carry
+Until merged, finance_stats reads through stats_t below (this
+module first, then t). EN values carry no Arabic; AR values carry
 no Latin except units/numbers."""
 
 EN = {
@@ -59,7 +59,7 @@ AR = {
 
 
 def stats_t(key, lang="en"):
-    """Round-49 stats string: this module first, then t()."""
+    """Round-49 stats string: this module first, then t."""
     from src.config.strings import t
     d = AR if lang == "ar" else EN
     return d.get(key) or EN.get(key) or t(key, lang)

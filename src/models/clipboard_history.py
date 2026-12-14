@@ -1,8 +1,8 @@
 """Clipdiary-like clipboard history, persisted in SQLite (max 30).
 External Clipdiary also works: it puts text on the system clipboard,
 and the UI polls it (see phrase_picker.poll_clipboard). <100 lines.
-Phase 2: newest-first history list, multi_paste() (one item per line),
-and copy_row_text() for the clinical tables' "Copy row" buttons."""
+Phase 2: newest-first history list, multi_paste (one item per line),
+and copy_row_text for the clinical tables' "Copy row" buttons."""
 from datetime import datetime
 from src.models.database import get_connection
 from src.models.phrases import ensure_tables

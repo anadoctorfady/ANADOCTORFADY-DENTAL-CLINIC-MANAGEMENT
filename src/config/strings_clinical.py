@@ -1,13 +1,6 @@
-"""Clinical-area UI strings (Job A2): patients + clinical.
-
-ONLY EN and AR dicts -- nothing else. Merged into src.config.strings
-(t()) by strings.py. EN holds the EXACT text shown in English mode
-today (single-language: EN values contain no Arabic); AR holds
-natural Modern Standard Arabic (Levantine-friendly) for a dental
-clinic. Format placeholders ({fid}, {n}, {cur}, {base}, {y}, {m},
-{d}, {total}, {amt}, {rate}, {meds}, {allergies}, {pid}, {out},
-{sel}, {file}) are filled by the UI code at build time.
-"""
+"""Clinical-area UI strings: patients + clinical. EN/AR dicts only,
+merged into src.config.strings (t). EN contains no Arabic;
+placeholders ({fid}, {pid}, {meds},...) are filled by UI code."""
 EN = {
     'patient.file_none': 'File #: —', 'patient.file_number': 'File #: {n}', 'patient.save': 'Save',
     'patient.print_pdf': 'Print PDF', 'patient.first_name': 'First Name', 'patient.father': 'Father',
@@ -57,6 +50,10 @@ EN = {
     'rx.update_drug': '✓ Update Drug', 'rx.select_item': 'Select a drug line first',
     'rx.delete_title': 'Delete drug',
     'rx.delete_confirm': 'Delete this drug from the prescription?',
+    'rx.edit_saved': '✏️ Edit Prescription', 'rx.delete_saved': '🗑 Delete Prescription', 'rx.delete_saved_title': 'Delete prescription',
+    'rx.delete_saved_confirm': 'Delete this saved prescription from the patient file? This cannot be undone.',
+    'rx.save_update': '💾 Update Prescription', 'rx.updated_msg': 'Prescription #{pid} updated!', 'rx.deleted_msg': 'Prescription deleted.',
+    'rx.not_allowed': 'Only an admin or a doctor can edit or delete a saved prescription.',
     'rx.ack': 'I understand the risk and want to continue', 'rx.no_interaction': '✓ No known interaction',
     'rx.unclassified_info': '⚠ No recorded class for this drug — interaction and disease checks are limited to name matches.',
     'rx.notes': 'Notes', 'rx.save': '💾 Save Prescription',
@@ -150,6 +147,10 @@ AR = {
     'rx.update_drug': '✓ تحديث الدواء', 'rx.select_item': 'اختر سطر دواء أولاً',
     'rx.delete_title': 'حذف دواء',
     'rx.delete_confirm': 'حذف هذا الدواء من الوصفة؟',
+    'rx.edit_saved': '✏️ تعديل الوصفة', 'rx.delete_saved': '🗑 حذف الوصفة', 'rx.delete_saved_title': 'حذف الوصفة',
+    'rx.delete_saved_confirm': 'حذف هذه الوصفة المحفوظة من ملف المريض؟ لا يمكن التراجع عن هذا.',
+    'rx.save_update': '💾 تحديث الوصفة', 'rx.updated_msg': 'تم تحديث الوصفة #{pid}!', 'rx.deleted_msg': 'تم حذف الوصفة.',
+    'rx.not_allowed': 'المدير أو الطبيب فقط يمكنه تعديل وصفة محفوظة أو حذفها.',
     'rx.ack': 'أفهم الخطر وأريد المتابعة', 'rx.no_interaction': '✓ لا يوجد تداخل معروف', 'rx.notes': 'ملاحظات',
     'rx.unclassified_info': '⚠ لا توجد فئة دوائية مسجلة لهذا الدواء — فحوصات التداخلات والأمراض تقتصر على مطابقة الاسم.',
     'rx.save': '💾 حفظ الوصفة', 'rx.saved_note': '(تُحفظ في ملف المريض حتى لو لم تُطبع)',

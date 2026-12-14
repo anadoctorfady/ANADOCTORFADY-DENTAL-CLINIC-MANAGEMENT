@@ -1,4 +1,4 @@
-"""Finance view helpers (Round 12, Job 9): flexible-totals toggles,
+"""Finance view helpers (Job 9): flexible-totals toggles,
 15-minute auto-lock wiring, expense/lab edit+delete (admin-only).
 Kept out of finance.py so it stays under 200 lines."""
 import tkinter as tk
@@ -27,7 +27,7 @@ def build_totals_toggles(tab, th, parent=None):
     Each toggle re-computes the totals (tab.calc) and resets the
     auto-lock timer. The doctor overlay covers this row for doctors,
     so only the admin (full scope) ever reaches the toggles.
-    R54 (Section G): parent is the Finance scroll host (None = the tab)."""
+    (Section G): parent is the Finance scroll host (None = the tab)."""
     fr = RoundedFrame(parent or tab, bg=th["panel"], border=th["border"])
     fr.pack(fill="x", padx=10, pady=4); fr = fr.inner
     tab.tot_lab_var = tk.BooleanVar(value=True)
@@ -80,7 +80,7 @@ def check_auto_lock(tab):
 
 
 def wire_auto_lock(tab, interval_ms=5000):
-    """Poll the gate every `interval_ms`; engaging the lock hides the numbers and re-shows the prompt. The pending tick is cancelled when the tab is destroyed, so no stale callback fires after the root is gone (that printed 'invalid command name ..._tick' noise in the gate)."""
+    """Poll the gate every `interval_ms`; engaging the lock hides the numbers and re-shows the prompt. The pending tick is cancelled when the tab is destroyed, so no stale callback fires after the root is gone (that printed 'invalid command name..._tick' noise in the gate)."""
     state = {"id": None}
     def _tick():
         try: check_auto_lock(tab)
@@ -179,7 +179,7 @@ def delete_selected(tab, tree, kind):
 
 
 def refresh_all_record_buttons(tab):
-    """Re-evaluate Edit/Delete state for both finance trees (e.g. after load() cleared the selection)."""
+    """Re-evaluate Edit/Delete state for both finance trees (e.g. after load cleared the selection)."""
     if hasattr(tab, "tree_exp"): refresh_record_buttons(tab, tab.tree_exp, "expense")
     if hasattr(tab, "tree_lab"): refresh_record_buttons(tab, tab.tree_lab, "lab")
 

@@ -1,4 +1,4 @@
-"""Finance tab per-currency selector (Round 19, Job R19-E).
+"""Finance tab per-currency selector (Job ).
 
 A selector row -- "All currencies" + one entry per currency
 actually present in the finance records -- switching the totals
@@ -18,7 +18,7 @@ from src.models.finance_currency import (currencies_present,
                                          totals_for_currency)
 from src.ui.finance_records import totals_selection
 from src.ui.rounded_frame import RoundedFrame
-from src.ui.currency_picker import CurrencyPicker  # R25 item 5
+from src.ui.currency_picker import CurrencyPicker
 
 
 def _L(tab):
@@ -51,7 +51,7 @@ def refresh_currency_selector(tab):
         combo = getattr(tab, attr, None)
         if combo is not None:
             try:
-                combo["values"] = displays  # R25: picker contract (was combo.widget)
+                combo["values"] = displays  # picker contract (was combo.widget)
             except Exception:
                 pass
     if selected_currency(tab) is not None and \
@@ -66,7 +66,7 @@ def refresh_currency_selector(tab):
 def build_currency_selector(tab, th, parent=None):
     """Build the selector row on the Finance tab (admin view; the
     doctor overlay carries its own combobox on the same variable).
-    R54 (Section G): `parent` is the Finance scroll host."""
+    (Section G): `parent` is the Finance scroll host."""
     fr = RoundedFrame(parent or tab, bg=th["panel"], border=th["border"])
     fr.pack(fill="x", padx=10, pady=4); fr = fr.inner
     tk.Label(fr, text=t("fincur.selector_label", _L(tab)), bg=th["panel"],
@@ -74,7 +74,7 @@ def build_currency_selector(tab, th, parent=None):
     tab._cur_all_label = t("fincur.all", _L(tab))
     tab.cur_var = tk.StringVar(value=tab._cur_all_label)
     tab._cur_displays = _displays(tab)
-    # R25 item 5: was a readonly RoundedCombobox (typing impossible);
+    # was a readonly RoundedCombobox (typing impossible);
     # now the searchable CurrencyPicker -- values mode (All + codes).
     tab.cb_fin_cur = CurrencyPicker(fr, textvariable=tab.cur_var,
                                     values=tab._cur_displays, width=18,
@@ -100,13 +100,13 @@ def on_currency_change(tab):
 
 
 def admin_result(tab):
-    """Totals dict for the admin cards: 'All' -> flexible_totals()
+    """Totals dict for the admin cards: 'All' -> flexible_totals
     exactly as before this round; one currency -> RAW totals."""
     refresh_currency_selector(tab)
     cur = selected_currency(tab)
     lab, sal, exp = totals_selection(tab)
     if cur is None:
-        # All view: identical to the pre-round code path in calc().
+        # All view: identical to the pre-round code path in calc.
         from src.models.finance_totals import flexible_totals
         try:
             return flexible_totals(tab.e_from.get().strip(),
@@ -122,7 +122,7 @@ def admin_result(tab):
 
 
 def doctor_result(tab, user):
-    """Income dict for the doctor overlay: 'All' -> doctor_income()
+    """Income dict for the doctor overlay: 'All' -> doctor_income
     exactly as before; one currency -> RAW own income in it."""
     refresh_currency_selector(tab)
     cur = selected_currency(tab)
@@ -142,14 +142,14 @@ def doctor_result(tab, user):
 
 
 def build_rate_row(tab, th, parent=None):
-    """Round 21 (item 8): the Today's-rate row, generalised from
+    """the Today's-rate row, generalised from
     USD-only to ANY currency. A searchable picker over the FULL
     currency list (178) chooses the source currency; the manual
     rate box + Save work for the chosen pair exactly as they did
     for USD (models.currency.save_rate / latest_rate are already
     pair-generic). Changing the picker reloads the pair's last
-    saved rate into the box. tab.rate_from_code() -> the code.
-    R54 (Section G): `parent` is the Finance scroll host."""
+    saved rate into the box. tab.rate_from_code -> the code.
+    (Section G): `parent` is the Finance scroll host."""
     from src.models.currency import default_currency, latest_rate
     from src.ui.rounded import rounded_button
     from src.ui.rounded_widgets import RoundedEntry

@@ -1,4 +1,4 @@
-"""Payments review (Round 38, item 2, zone 3).
+"""Payments review (item 2, zone 3).
 
 The bottom notebook's Financial page becomes the dedicated
 PAYMENTS REVIEW: one row per payment the patient made — session
@@ -6,9 +6,9 @@ payments and standalone payments (row_kind='payment', incl. advance
 payments) alike — with date, amount (in its own currency),
 currency, treating doctor, recorded-by, the running patient
 balance after that payment (base currency), and the payment type.
-Round 41 (item 7): the Currency column moved to LAST (owner: it
+the Currency column moved to LAST (user: it
 should be first or last in the table) — all other columns and
-content unchanged. Round 41 (item 4): text cells pass through
+content unchanged. text cells pass through
 clinical_history.flat_cell, like the session table's.
 A summary line above the list shows the CURRENT balance, in the
 credit wording + credit colour when the patient is in credit.
@@ -40,7 +40,7 @@ def fin_heading(col, lang):
 
 
 def balance_text(tot, lang):
-    """(text, is_credit) for a patient_totals() dict: the credit
+    """(text, is_credit) for a patient_totals dict: the credit
     wording when remaining < 0, the plain balance line otherwise."""
     if tot["remaining"] < 0:
         return r38_t("credit.balance_fmt", lang).format(
@@ -97,7 +97,7 @@ def fill_review(tab, fid):
         pass
 
 
-# ---- Round 49 (Section F): admin-only standalone-payment date edit --
+# ---- (Section F): admin-only standalone-payment date edit --
 EDIT_DATE_LABEL = "Edit date / تعديل التاريخ"
 
 

@@ -29,23 +29,23 @@ class FinanceTab(tk.Frame):
         self.gate = getattr(app, "finance_gate", None) or FinanceGate()
         app.finance_gate = self.gate
         self._tv = tree_style("Finance", th)
-        # R54 (Section G): the whole page rides a vertical scroll page
+        # (Section G): the whole page rides a vertical scroll page
         # (Appointments/Users pattern) -- AR rows overflow 1080px, so the
         # expenses bottom + Edit/Delete were unreachable; overlays stay
         # placed on the tab itself, above the scroll host.
         self._scroll_page, body = make_scroll_page(self, th["bg"])
         cards = tk.Frame(body, bg=th["bg"]); cards.pack(fill="x", padx=10, pady=8)
         self.cards = {}
-        # Keys stay the English titles (tests + calc() use them); only
-        # the DISPLAYED label goes through t() at build time.
+        # Keys stay the English titles (tests + calc use them); only
+        # the DISPLAYED label goes through t at build time.
         for title, key, col in [("Total Income", "income", th["income"]), ("Total Expenses", "expenses", th["expenses"]), ("Total Lab", "lab", th["lab"]), ("Total Debts", "debts", th["debts"]), ("Net Income", "net", th["net"])]:
             c = RoundedFrame(cards, bg=th["panel"], border=th["border"])
             c.pack(side="left", fill="x", expand=True, padx=6); c = c.inner
             tk.Label(c, text=t(f"fin.card_{key}", self.lang), bg=th["panel"], fg=th["muted"], font=("Segoe UI", 8)).pack(pady=(8, 2)); lbl = tk.Label(c, text="0.00", bg=th["panel"], fg=col, font=("Segoe UI", 14, "bold")); lbl.pack(pady=(0, 8))
-            tk.Frame(c, bg=col, height=4).pack(fill="x", side="bottom", padx=8)  # R19 item 7: inset so the strip's square corners stay inside the card's rounded corners
+            tk.Frame(c, bg=col, height=4).pack(fill="x", side="bottom", padx=8)  # inset so the strip's square corners stay inside the card's rounded corners
             self.cards[title] = lbl
         build_totals_toggles(self, th, body)  # Job 9a: lab/salaries/expenses toggles
-        build_currency_selector(self, th, body)  # R19-E: All / per-currency selector
+        build_currency_selector(self, th, body)  # All / per-currency selector
         per = RoundedFrame(body, bg=th["panel"], border=th["border"])
         per.pack(fill="x", padx=10, pady=4); per = per.inner
         tk.Label(per, text=t("fin.from", self.lang), bg=th["panel"], fg=th["text"]).pack(side="left", padx=6)
@@ -53,7 +53,7 @@ class FinanceTab(tk.Frame):
         tk.Label(per, text=t("fin.to", self.lang), bg=th["panel"], fg=th["text"]).pack(side="left", padx=4)
         self.e_to = RoundedEntry(per, width=12); self.e_to.pack(side="left", padx=4); self.e_to.insert(0, date.today().isoformat())
         rounded_button(per, text=t("fin.calculate", self.lang), bg=th["accent"], fg=th["btn_text"], relief="flat", command=self.calc).pack(side="left", padx=8); self.lbl_usd = tk.Label(per, text="", bg=th["panel"], fg=th["muted"], font=("Segoe UI", 9)); self.lbl_usd.pack(side="left", padx=8)
-        build_rate_row(self, th, body)  # today's rate row (R21: ANY currency -> base, manual)
+        build_rate_row(self, th, body)  # today's rate row
         nb = ttk.Notebook(body, style=notebook_style("Finance", th)); nb.pack(fill="both", expand=True, padx=10, pady=6)
         build_expenses_tab(nb, self); build_lab_tab(nb, self); build_debts_tab(nb, self)
         build_centers_tab(nb, self); build_salaries_tab(nb, self); build_stats_tab(nb, self)
@@ -65,7 +65,7 @@ class FinanceTab(tk.Frame):
         wire_auto_lock(self)  # Job 9b: re-lock 15 min after last activity
         self.bind("<Map>", self._on_map)
         if not self.gate.is_unlocked: self._show_lock()
-        # R24 item 8: defer_load (shell) defers load/calc to first Map+unlock in _on_map; load() still refuses when locked.
+        # defer_load (shell) defers load/calc to first Map+unlock in _on_map; load still refuses when locked.
         if not self._needs_load: self.load(); self.calc()
     def _show_lock(self):
         self.e_gate_user.delete(0, tk.END); self.e_gate_user.insert(0, getattr(self.app, "current_user", "") or "")
@@ -97,7 +97,7 @@ class FinanceTab(tk.Frame):
     def _calc_doctor(self):
         self.gate.touch()  # calculating is finance activity
         user = self._gate_user or getattr(self.app, "current_user", "") or ""
-        res = doctor_result(self, user)  # R19-E: All converted / one currency raw
+        res = doctor_result(self, user)  # All converted / one currency raw
         self._doc_total.config(text=f"{res['total']:.2f}")
         self._doc_paid.config(text=f"{res['paid']:.2f}")
         self._doc_rem.config(text=f"{res['remaining']:.2f}")
@@ -113,7 +113,7 @@ class FinanceTab(tk.Frame):
         if event.widget is not self: return
         if not self.gate.is_unlocked: self._show_lock(); return
         self.gate.touch()
-        if self._needs_load: self.load(); self.calc()  # R24: deferred first load, gate already unlocked
+        if self._needs_load: self.load(); self.calc()  # deferred first load, gate already unlocked
     def load(self):
         self.gate.touch(); self._needs_load = self._needs_load and not self.gate.is_unlocked
         if not self.gate.is_unlocked: return  # locked: reveal nothing, stay deferred
@@ -130,7 +130,7 @@ class FinanceTab(tk.Frame):
         for r in cur.fetchall(): self.tree_lab.insert("", "end", iid=str(r["id"]), values=(r["date"], r["lab_name"], r["description"], r["cost"]))
         for d in debts_list():
             self.tree_debt.insert("", "end", values=(d["file_number"], d["full_name"], d["total"], d["paid"], d["remain"]))
-        zebra_tree(self.tree_exp); zebra_tree(self.tree_lab); zebra_tree(self.tree_debt)  # R21 item 6
+        zebra_tree(self.tree_exp); zebra_tree(self.tree_lab); zebra_tree(self.tree_debt)
         refresh_centers_tab(self); refresh_salaries_tab(self); refresh_stats_tab(self)
         conn.close()
         refresh_all_record_buttons(self)
@@ -138,7 +138,7 @@ class FinanceTab(tk.Frame):
         self.gate.touch()  # calculating is finance activity
         if not self.gate.is_unlocked: return  # locked: reveal no finance data
         if self._finance_scope() != "full": return  # doctor/nurse: no center totals
-        res = admin_result(self)  # R19-E: All -> flexible_totals() as before; one currency -> raw
+        res = admin_result(self)  # All -> flexible_totals as before; one currency -> raw
         self.cards["Total Income"].config(text=f"{res['total_income']:.2f}")
         _exp_on = "expenses" in res["included"] or "salaries" in res["included"]
         self.cards["Total Expenses"].config(text=f"{res['total_expenses']:.2f}" if _exp_on else "—")
@@ -153,7 +153,7 @@ class FinanceTab(tk.Frame):
             self.lbl_usd.config(text=t("fin.usd_equiv", self.lang).format(base=base, inc=res["total_income_usd"], net=res["net_usd"], rate=res["rate"]))
         else:
             self.lbl_usd.config(text=t("fin.usd_set_rate", self.lang).format(base=base))
-        if not res.get("currency"):  # R23 item 6: foreign rows with NO saved
+        if not res.get("currency"):  # foreign rows with NO saved
             # rate are excluded from the converted cards -- surface them RAW
             # here (per-currency lines) instead of dropping them silently.
             try:
@@ -176,7 +176,7 @@ class FinanceTab(tk.Frame):
         """Current user's role (threaded from shell/app; 'doctor' fallback)."""
         return getattr(self.app, "current_role", None) or "doctor"
     def _can_pay(self):
-        """Payments are admin-only (owner's rule) — or anyone holding the extra finance.edit_amounts grant."""
+        """Payments are admin-only (user's rule) — or anyone holding the extra finance.edit_amounts grant."""
         from src.models.permissions import can_edit_payments
         if can_edit_payments(self._role()) or has_perm(getattr(self.app, "current_user", ""), "finance.edit_amounts"):
             return True

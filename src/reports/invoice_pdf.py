@@ -1,6 +1,6 @@
-"""Round 18 (item 8): patient invoice PDF — DETAILED (every payment:
+"""patient invoice PDF — DETAILED (every payment:
 date + time, amount, what it was for) or SUMMARY (current bill only).
-`payments` are financials rows (dicts). Round 23 (item 6): the invoice
+`payments` are financials rows (dicts). the invoice
 is issued in the currency the patient PAID in — RAW paid_amount /
 total_cost in each row's OWN currency (never the converted *_syp base
 amounts): one currency -> the whole document is in it; mixed ->
@@ -11,7 +11,7 @@ Rows are DELTAS, so a payment row = a row whose paid component is
 non-zero. A row's "what for" is its tooth_number (financials has NO description
 column); the time of day lives in updated_at (visit_date is date-only,
 created_at is NULL for save_financial rows). Header/footer follow
-pdf_report.py (round 21): clinic name ALONE on top at 18pt -- or the
+pdf_report.py: clinic name ALONE on top at 18pt -- or the
 invoice title when unset -- app name only in the footer at 7pt,
 dark text (clear in B&W); REMAINING is amber + bold (patient_alerts
 BALANCE tokens). Single language per `lang`; Arabic shaped via
@@ -26,7 +26,7 @@ from reportlab.lib.enums import TA_CENTER
 from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable)
 from src.reports.pdf_styles import styles, IOS, FONT_EN, FONT_EN_B, FONT_AR, FONT_AR_B
 from src.reports.pdf_common import reports_dir, footer_block, _av, APP_LINE, clinic_name as _clinic_setting, name_value, name_style, top_strip
-from src.reports.centre_logo import logo_header_flowables
+from src.reports import print_header as _ph  # position/size/doctor
 from src.config.strings_r16_print import PDF_LABELS
 from src.config.strings_r18_invoice import inv_t
 from src.utils.arabic import ar, has_arabic
@@ -39,7 +39,7 @@ def _paid_base(row):
     v = row.get("paid_syp")
     return float(v) if v is not None else float(row.get("paid_amount") or 0)
 def _rows(payments, raw):
-    """Payment rows: paid rows only, oldest first. raw=True -> RAW paid_amount + own currency (R23); raw=False -> base amounts, pre-R23 shape."""
+    """Payment rows: paid rows only, oldest first. raw=True -> RAW paid_amount + own currency; raw=False -> base amounts, pre-shape."""
     out = []
     for r in payments or []:
         amt = float(r.get("paid_amount") or 0) if raw else _paid_base(r)
@@ -84,22 +84,22 @@ def _clinic(clinic_name):
     c = _clinic_setting() if clinic_name is None else str(clinic_name or "")
     return "" if c.strip().upper() == "ANADOCTORFADY" else c.strip()
 def _header(st, lang, clinic):
-    """Round 21 header: clinic name ALONE at 18pt when set, else the invoice title; app name only in the footer."""
+    """header: clinic name ALONE at 18pt when set, else the invoice title; app name only in the footer."""
     _ar = lang == "ar"
     if clinic:
         _ct, _cf = (ar(clinic), FONT_AR_B) if has_arabic(clinic) else (clinic, FONT_EN_B)
         _txt, _fnt = f"<b>{_ct}</b>", _cf
     elif _ar: _txt, _fnt = ar(inv_t("inv.title", "ar")), FONT_AR_B
     else: _txt, _fnt = f"<b>{inv_t('inv.title', 'en')}</b>", FONT_EN_B
-    head_st = ParagraphStyle("InvHead", parent=st["title_en"], fontName=_fnt, fontSize=18, textColor=HexColor("#1C1C1E"), alignment=TA_CENTER)
-    from src.reports.centre_contact import centre_contact_flowables; return logo_header_flowables() + [Paragraph(_txt, head_st)] + centre_contact_flowables(st) + [HRFlowable(width="100%", thickness=1.2, color=IOS["primary"], spaceAfter=6)]
+    head_st = ParagraphStyle("InvHead", parent=st["title_en"], fontName=_fnt, fontSize=18, textColor=HexColor("#1C1C1E"), alignment=_ph.line_align("clinic"))
+    return _ph.header_flowables(st, Paragraph(_txt, head_st)) + [HRFlowable(width="100%", thickness=1.2, color=IOS["primary"], spaceAfter=6)]
 def invoice_preview_lines(patient, payments, totals, kind="detailed", lang="en", clinic_name=None, currency=None):
     """Plain-text rendering of the invoice in ONE language — same sections/order as the PDF; used by the print preview + tests."""
     p = patient or {}; clinic = _clinic(clinic_name)
     L = PDF_LABELS["ar" if lang == "ar" else "en"]; groups = _doc_groups(payments, totals, currency)
-    from src.reports.centre_contact import centre_contact_lines
-    _contact = [v for v in centre_contact_lines() if v]
-    lines = ([clinic] + _contact + [""] if clinic else _contact) + [f"{inv_t('inv.title', lang)} — {inv_t('inv.' + kind, lang)}",
+    from src.reports.header_layout import preview_header_lines
+    _head = preview_header_lines(clinic)
+    lines = (_head + [""] if clinic else _head) + [f"{inv_t('inv.title', lang)} — {inv_t('inv.' + kind, lang)}",
              f"{inv_t('inv.patient', lang)}: {p.get('full_name', '')}",
              f"{inv_t('inv.file_number', lang)}: {p.get('file_number', '')}",
              f"{inv_t('inv.issued', lang)}: {datetime.now():%Y-%m-%d %H:%M}", ""]
@@ -115,7 +115,7 @@ def invoice_preview_lines(patient, payments, totals, kind="detailed", lang="en",
         lines += [f"{inv_t('inv.total', lang)}{sfx}: {_fmt(g['total'])} {g['currency']}",
                   f"{inv_t('inv.paid', lang)}{sfx}: {_fmt(g['paid'])} {g['currency']}",
                   f"{inv_t('inv.remaining', lang)}{sfx}: {_fmt(g['remaining'])} {g['currency']}"]
-    # Round 23 (2026-11-17, print only): no free/charity (sadaqah)
+    # no free/charity (sadaqah)
     # sentence -- app name alone, last, as in PDF.
     lines += ["", APP_LINE]
     return lines
@@ -149,7 +149,7 @@ def build_invoice_pdf(patient, payments, totals, kind="detailed", lang="en", cli
     hbold = st["cell_bold_ar"] if _ar else st["cell_bold_en"]
     _cv = st["cell_ar"] if _ar else st["cell_en"]; _nv = st["normal_ar"] if _ar else st["normal_en"]; _P = Paragraph
     story.append(_P(ar(f"{inv_t('inv.title', 'ar')} — {inv_t('inv.' + kind, 'ar')}") if _ar else f"{inv_t('inv.title', 'en')} — {inv_t('inv.' + kind, 'en')}", st["h2_ar"] if _ar else st["h2_en"]))
-    name_v = name_value(p.get("full_name", ""))  # R25: word order + font follow the NAME's script, not the document language
+    name_v = name_value(p.get("full_name", ""))  # word order + font follow the NAME's script, not the document language
     info = [[_P(_lab("inv.patient"), hbold), _P(name_v, name_style(st, p.get("full_name", ""))), _P(_lab("inv.file_number"), hbold), _P(str(p.get("file_number", "")), st["cell_en"])],
             [_P(_lab("inv.issued"), hbold), _P(f"{datetime.now():%Y-%m-%d %H:%M}", st["cell_en"]), _P("", hbold), _P("", st["cell_en"])]]
     t = Table(info, colWidths=[32 * mm, 58 * mm, 32 * mm, 58 * mm])
@@ -174,7 +174,7 @@ def build_invoice_pdf(patient, payments, totals, kind="detailed", lang="en", cli
         story.append(_P(_lab("inv.summary_note"), _nv)); story.append(Spacer(1, 2 * mm))
     rem_st = ParagraphStyle("InvRem", parent=st["cell_en"], fontName=FONT_EN_B, fontSize=11, textColor=REM_FG)  # amounts stay Latin-font in AR too (NotoAr drops Latin)
     lab_rem = ParagraphStyle("InvRemLab", parent=hbold, fontSize=11, textColor=REM_FG)
-    # Totals: one 3-row block per currency (R23); single currency = the pre-R23 table.
+    # Totals: one 3-row block per currency; single currency = the pre-table.
     trows, tstyle = [], [("GRID", (0, 0), (-1, -1), 0.5, HexColor("#D1D1D6")), ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]
     for gi, g in enumerate(groups):
         sfx = f" ({g['currency']})" if len(groups) > 1 else ""
@@ -193,7 +193,7 @@ def build_invoice_pdf(patient, payments, totals, kind="detailed", lang="en", cli
     def _banner(canvas, doc_):
         canvas.saveState(); canvas.setFillColor(IOS["primary"])
         canvas.roundRect(10 * mm, 282 * mm, 190 * mm, 6 * mm, 2 * mm, fill=1, stroke=0)
-        canvas.setFillColor(white); canvas.setFont(FONT_EN, 8)  # R37: banner 8pt (was 7pt); app footer stays the only 7pt
+        canvas.setFillColor(white); canvas.setFont(FONT_EN, 8)  # banner 8pt (was 7pt); app footer stays the only 7pt
         canvas.drawCentredString(105 * mm, 284.5 * mm, top_strip())
         canvas.restoreState()
     doc.build(story, onFirstPage=_banner, onLaterPages=_banner)

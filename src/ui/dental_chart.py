@@ -5,11 +5,11 @@ Teeth are AI-generated PNGs in assets/teeth/ (permanent + deciduous;
 to tooth-glyph buttons, never crashing. Click a tooth to select /
 deselect it. Display order is the clinical view facing the patient:
 upper 18..11 | 21..28, lower 48..41 | 31..38 (deciduous 55..51 |
-61..65, 85..81 | 71..75); images follow FDI number. Round 15:
+61..65, 85..81 | 71..75); images follow FDI number.
 upper-jaw images are flipped vertically at load (tooth_image.py)
-and every surface uses the MAIN background th["bg"]. Round 16: a
-treated tooth keeps a persistent tick + accent border. Round 23
-(item 3): a treated tooth also shows a count badge (xN = saved
+and every surface uses the MAIN background th["bg"]. a
+treated tooth keeps a persistent tick + accent border.
+a treated tooth also shows a count badge (xN = saved
 entries), a HOVER TOOLTIP with its full procedure history and a
 history POPUP on double-click / tick-badge click (chart_tooltip +
 chart_status glue); a plain click keeps toggling the selection."""
@@ -18,7 +18,7 @@ from pathlib import Path
 
 from src.config.strings import t
 from src.config.strings_r16_clinical import r16_t
-from src.config.theme import current, is_dark, RADIUS_ICON; from src.ui.rounded_frame import RoundedFrame; from src.ui import chart_jaw as _jaw  # R41
+from src.config.theme import current, is_dark, RADIUS_ICON; from src.ui.rounded_frame import RoundedFrame; from src.ui import chart_jaw as _jaw
 from src.ui import chart_status as _status
 from src.ui.chart_tooltip import ToothTooltip, format_history
 from src.ui.tooth_image import load_tooth_images
@@ -41,11 +41,11 @@ class DentalChartFrame(tk.Frame):
         super().__init__(parent, bg=th["bg"], **kw)
         self.lang, self.on_select = lang, on_select
         self.selected = set()
-        self.treated = set()  # round 16: teeth with a recorded procedure
-        self.treated_details = {}  # round 23: tooth -> [history entries]
-        self._tip = ToothTooltip(self)  # round 23: hover tooltip surface
-        self._history_win = None  # round 23: open history popup, if any
-        self.tooth_cells = {}   # FDI number -> cell frame (for tests)
+        self.treated = set()  # teeth with a recorded procedure
+        self.treated_details = {}  # tooth -> [history entries]
+        self._tip = ToothTooltip(self)  # hover tooltip surface
+        self._history_win = None  # open history popup, if any
+        self.tooth_cells = {}  # FDI number -> cell frame (for tests)
         self.tooth_type = tk.StringVar(value="دائم")
         self._images = self._load_images()
         hdr = tk.Frame(self, bg=th["bg"]); hdr.pack(fill="x", padx=8, pady=6)
@@ -54,7 +54,7 @@ class DentalChartFrame(tk.Frame):
                        bg=th["bg"], fg=th["text"], command=self.refresh).pack(side="left", padx=10)
         tk.Radiobutton(hdr, text=t("chart.deciduous", self.lang), variable=self.tooth_type, value="لبني",
                        bg=th["bg"], fg=th["text"], command=self.refresh).pack(side="left")
-        _jaw.build_buttons(self, hdr)  # R41 item 3: all / upper / lower shortcuts
+        _jaw.build_buttons(self, hdr)  # all / upper / lower shortcuts
         # Scrollable area: canvas stretches the inner frame to its width.
         self._canvas = tk.Canvas(self, bg=th["bg"], highlightthickness=0)
         self._hsb = tk.Scrollbar(self, orient="horizontal", command=self._canvas.xview)
@@ -64,7 +64,7 @@ class DentalChartFrame(tk.Frame):
         self.area = tk.Frame(self._canvas, bg=th["bg"])
         self._canvas.create_window((0, 0), window=self.area, anchor="nw", tags="inner")
         self.area.bind("<Configure>", self._fit); self._canvas.bind("<Configure>", self._fit)
-        # R56: no wheel binding on the chart any more -- the wheel over it scrolls the clinical PAGE (global page-scroll rule); the jaw still scrolls via its scrollbar.
+        # no wheel binding on the chart any more -- the wheel over it scrolls the clinical PAGE (global page-scroll rule); the jaw still scrolls via its scrollbar.
         self.refresh()
 
     def _load_images(self):
@@ -85,7 +85,7 @@ class DentalChartFrame(tk.Frame):
     def _tooth_cell(self, grid, col, n):
         """One clickable tooth cell: image (or glyph fallback) + number.
         A treated tooth keeps its number label exactly as the number,
-        and gains an accent border + a tick + (round 23) a count badge
+        and gains an accent border + a tick + a count badge
         below the number, in _title_fg / the selection fg (>= 4.5:1)."""
         th = current()
         sel = n in self.selected; treated = n in self.treated
@@ -108,7 +108,7 @@ class DentalChartFrame(tk.Frame):
             tick = tk.Label(mark, text="✓", bg=bg, fg=tick_fg, font=("Segoe UI", 8, "bold")); tick.pack(side="left")
             widgets += [mark, tick]
             entries = self.treated_details.get(n) or []
-            if entries:  # round 23: persistent count badge, e.g. x2
+            if entries:  # persistent count badge, e.g. x2
                 badge = tk.Label(mark, text=f"×{len(entries)}", bg=bg, fg=tick_fg, font=("Segoe UI", 8, "bold"))
                 badge.pack(side="left"); widgets.append(badge)
                 badge.bind("<Button-1>", lambda _e, nn=n: self.show_tooth_history(nn))
@@ -130,7 +130,7 @@ class DentalChartFrame(tk.Frame):
         return _status.open_chart_history(self, str(n))
 
     def refresh(self):
-        self._tip.hide()  # round 23: no tooltip may outlive its cell
+        self._tip.hide()  # no tooltip may outlive its cell
         for w in self.area.winfo_children():
             w.destroy()
         self.tooth_cells = {}
@@ -155,7 +155,7 @@ class DentalChartFrame(tk.Frame):
             jaw(t("chart.lower_deciduous", self.lang), nums[10:20], "lower")
         sel = ", ".join(sorted(self.selected)) if self.selected else t("chart.none", self.lang)
         tk.Label(self.area, text=t("chart.selected_fmt", self.lang).format(sel=sel), bg=th["bg"], fg=th["muted"]).pack(pady=4)
-        tk.Label(self.area, text=r16_t("r16.chart.legend", self.lang), bg=th["bg"], fg=th["muted"]).pack(pady=(0, 4))  # round 16 legend
+        tk.Label(self.area, text=r16_t("r16.chart.legend", self.lang), bg=th["bg"], fg=th["muted"]).pack(pady=(0, 4))  # legend
         self.area.update_idletasks(); self._canvas.configure(height=self.area.winfo_reqheight())
 
     def toggle(self, n):
@@ -172,7 +172,7 @@ class DentalChartFrame(tk.Frame):
 
     def set_treated(self, teeth):
         """Teeth with a recorded procedure/diagnosis for this patient
-        (tick + accent border; no-op when unchanged). Round 23:
+        (tick + accent border; no-op when unchanged).
         details for teeth no longer treated are dropped, so stale
         tooltip/popup text can never survive a patient switch."""
         teeth = set(teeth or [])
@@ -181,9 +181,9 @@ class DentalChartFrame(tk.Frame):
         self.treated = teeth; self.refresh()
 
     def set_treated_details(self, details):
-        """Round 23: set treated teeth WITH history entries
+        """set treated teeth WITH history entries
         ({tooth: [entries]}), replaced atomically -- an empty map
-        (patient with no procedures / clear()) removes every mark,
+        (patient with no procedures / clear) removes every mark,
         badge, tooltip and popup text of the previous patient."""
         details = {str(n): list(e) for n, e in (details or {}).items() if e}
         if details == self.treated_details and set(details) == self.treated: return

@@ -1,6 +1,6 @@
-"""Round 16 worker C: plain-text rendering of the patient report
+"""worker C: plain-text rendering of the patient report
 in ONE language (the app language, or the preview's override).
-Same sections, in the same order, as create_patient_pdf() — used by
+Same sections, in the same order, as create_patient_pdf — used by
 the print preview, and the test hook for single-language purity (no
 Arabic chars in an EN rendering; no Latin words apart from the app
 name, codes and numbers in an AR one). <200 lines.
@@ -16,7 +16,7 @@ def patient_preview_lines(patient, complaints=None, diagnoses=None,
                           language="en", tooth_selection=None, notes=None):
     """Plain-text rendering of the patient report in ONE language
     (the app language, or the preview's override): same sections, in
-    the same order, as create_patient_pdf(). Used by the print
+    the same order, as create_patient_pdf. Used by the print
     preview; also the test hook for single-language purity (no Arabic
     chars in an EN rendering, no Latin words — apart from the app
     name, codes and numbers — in an AR one)."""
@@ -24,13 +24,14 @@ def patient_preview_lines(patient, complaints=None, diagnoses=None,
     p = patient or {}
     lines = []
     clinic = clinic_name()
-    # Round 21 mirror of report_header(): clinic name alone, else
+    # mirror of report_header: clinic name alone, else
     # the report's own title; the app name is the LAST line only.
     lines.append(clinic if clinic else REPORT_TITLE["ar" if language == "ar" else "en"])
-    # R52 mirror of the PDF header: centre contact lines under the
+    # mirror of the PDF header: centre contact lines under the
     # name (only the fields the centre set; none when all empty).
     from src.reports.centre_contact import centre_contact_lines
-    lines += [v for v in centre_contact_lines() if v]
+    from src.reports.print_header import doctor_name as _doc_name
+    lines += ([_doc_name()] if _doc_name() else []) + [v for v in centre_contact_lines() if v]
     lines.append("")
     try:
         from src.utils.hijri_age import format_birth_date, format_hijri_date
@@ -84,7 +85,7 @@ def patient_preview_lines(patient, complaints=None, diagnoses=None,
     lines.append(L["cost"])
     rows = financial if isinstance(financial, list) else ([financial] if financial else [])
     if rows:
-        # R23 item 6: per-currency RAW totals (mirrors the PDF) --
+        # per-currency RAW totals (mirrors the PDF) --
         # never summed across currencies under the first row's code.
         groups = group_raw_amounts(rows)
         for g in groups:
@@ -120,7 +121,7 @@ def patient_preview_lines(patient, complaints=None, diagnoses=None,
     else:
         lines.append(L["no_notes"])
     lines.append("")
-    # Round 23 (2026-11-17, print only): no free/charity (sadaqah)
+    # no free/charity (sadaqah)
     # sentence in the preview either -- it mirrors the PDF, whose
     # last line is the app name alone (footer corner, 7pt in PDF).
     lines.append(APP_LINE)

@@ -1,12 +1,12 @@
 """Currencies from src/data/currencies.json (178 ISO codes).
 
-Round 17 (language purity): display strings are SINGLE-language —
+(language purity): display strings are SINGLE-language —
 'USD - US Dollar' in EN mode, 'USD - دولار أمريكي' in AR mode.
-display()/display_for_code() take lang=None, which resolves to the
+display/display_for_code take lang=None, which resolves to the
 app language (the 'language' setting); callers that know their UI
-language pass it explicitly. code_for()/_find() still parse the
+language pass it explicitly. code_for/_find still parse the
 LEGACY bilingual form 'USD - US Dollar / دولار أمريكي' (values
-stored/shown before round 17) as well as both new single-language
+stored/shown before ) as well as both new single-language
 forms, bare names and bare codes. <80 lines."""
 import json
 from pathlib import Path
@@ -42,7 +42,7 @@ def search_currencies(query):
                    for f in ("code", "name_en", "name_ar", "symbol"))]
 
 def _legacy_display(item):
-    """Pre-round-17 bilingual form, kept ONLY so code_for() can parse
+    """Pre-round-17 bilingual form, kept ONLY so code_for can parse
     values stored/shown by older builds. Never displayed any more."""
     return f"{item['code']} - {item['name_en']} / {item['name_ar']}"
 

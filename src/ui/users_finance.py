@@ -1,4 +1,4 @@
-"""Admin reset of another user's finance password (round 59).
+"""Admin reset of another user's finance password.
 
 Mirrors the settled password policy: only an admin may change
 another user's password, and only via the server API when synced

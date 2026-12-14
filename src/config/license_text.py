@@ -4,7 +4,7 @@ Single source for the About tab's license dialog. This text is
 IDENTICAL to the shipped LICENSE file and to the installer's
 agreement page (installer/license_agreement.txt); the round-42
 guard test (tests/test_r42_license.py) pins that equality.
-Introduced in round 42 by the owner's decision:
+Introduced in by the user's decision:
 free forever, but the software itself may never be sold or rented.
 <200 lines."""
 

@@ -1,6 +1,6 @@
-"""Round 18 appointment-attendance strings (2026-11-14) -- worker W4.
+"""appointment-attendance strings -- worker W4.
 
-ONLY EN and AR dicts + a tiny tr() lookup, copied from
+ONLY EN and AR dicts + a tiny tr lookup, copied from
 strings_r16_patients.py. Attendance is COMPUTED at display from the
 first procedure-writing time on the appointment day (see
 src/models/appointments.attendance_for); the stored appointment
@@ -20,7 +20,7 @@ AR = {
 
 
 def tr(key, lang="en"):
-    """Translated string for `key`: this module first, then t()."""
+    """Translated string for `key`: this module first, then t."""
     d = AR if lang == "ar" else EN
     if key in d:
         return d[key]

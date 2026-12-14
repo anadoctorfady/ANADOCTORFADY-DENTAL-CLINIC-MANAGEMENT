@@ -8,26 +8,26 @@ from src.config.theme import current, tree_style
 from src.models.database import get_connection
 from src.models.interactions import (check_interactions, parse_list,
     DISCLAIMER_EN, DISCLAIMER_AR)
-from src.models.drug_diseases import check_drug_diseases  # R28: drug-disease dimension
+from src.models.drug_diseases import check_drug_diseases  # drug-disease dimension
 from src.models.prescriptions import (save_prescription, list_prescriptions,
-    get_prescription_items, get_prescription)
+    get_prescription_items, get_prescription, update_prescription)
 from src.utils.medications import (list_medications, display, generic_for,
     medication_for, list_by_category, categories)
-from src.ui.add_drug import open_add_drug_dialog  # R26 audit: the SearchableCombobox import here was dead -- the drug control is built in rx_form.py (now a SearchablePicker)
+from src.ui.add_drug import open_add_drug_dialog  # audit: the SearchableCombobox import here was dead -- the drug control is built in rx_form.py (now a SearchablePicker)
 from src.config.strings_r16_rx import rx16_t; from src.ui.rx_print import print_rx_preview, refresh_panels_after_save
 from src.utils.drug_classes import is_unclassified_user_drug
-from src.ui import rx_form as _form, rx_items as _rxitems
+from src.ui import rx_form as _form, rx_items as _rxitems, rx_history as _rxhist
 from src.ui.rounded import rounded_button
 from src.ui.rounded_frame import RoundedFrame
 from src.ui.rounded_widgets import RoundedEntry; from src.ui.rounded_lists import RoundedCombobox, rounded_tree; from src.ui.zebra import zebra_tree
 
 class PrescriptionsTab(tk.Frame):
     def __init__(self, parent, app, **kw):
-        # Round 22: narrow=True in the shell's left column (~370px);
+        # narrow=True in the shell's left column (~370px);
         # wraps labels + shrinks trees to fit (_apply_narrow).
         self.narrow = bool(kw.pop("narrow", False))
         th = current(); super().__init__(parent, bg=th["bg"], **kw)
-        self.app = app; self.lang = getattr(app, "lang", "en"); self.items = []; self.alerts = []; self.has_severe = False; self._edit_idx = None
+        self.app = app; self.lang = getattr(app, "lang", "en"); self.items = []; self.alerts = []; self.has_severe = False; self._edit_idx = None; self._editing_rx_id = None
         top = RoundedFrame(self, bg=th["panel"], border=th["border"]); top.pack(fill="x", padx=8, pady=6); top = top.inner
         tk.Label(top, text=t("rx.title", self.lang), bg=th["panel"],
                  fg=th["accent"], font=("Segoe UI", 11, "bold")).pack(anchor="w", padx=8, pady=4)
@@ -37,7 +37,7 @@ class PrescriptionsTab(tk.Frame):
         self.lbl_meds = tk.Label(top, text="", bg=th["panel"], fg=th["muted"],
                                  font=("Segoe UI", 9), wraplength=900, justify="left")
         self.lbl_meds.pack(anchor="w", padx=8, pady=2)
-        # Round 18 item 4: entry form (category first, then the
+        # entry form (category first, then the
         # category-filtered drug, then dose/frequency/days fitting
         # at full width) lives in rx_form.py (200-line cap).
         _form.build_rx_form(self)
@@ -53,13 +53,13 @@ class PrescriptionsTab(tk.Frame):
         for c, key in [("drug", "rx.drug"), ("dose", "rx.dose"), ("freq", "rx.frequency"),
                      ("days", "rx.days"), ("inst", "rx.instructions")]:
             self.tree.heading(c, text=t(key, self.lang))
-        _rxitems.build_item_bar(self)  # R63 A: Edit / Delete buttons under the items tree
+        _rxitems.build_item_bar(self)  # A: Edit / Delete buttons under the items tree
         bar = tk.Frame(self, bg=th["bg"]); bar.pack(fill="x", padx=8, pady=4)
         self.e_notes = RoundedEntry(bar, width=28); self.e_notes.insert(0, "")
         tk.Label(bar, text=t("rx.notes", self.lang), bg=th["bg"], fg=th["text"]).pack(side="left")
         self.e_notes.pack(side="left", padx=4)
-        rounded_button(bar, text=t("rx.save", self.lang), bg="#059669", fg="white",
-                  relief="flat", command=self.save).pack(side="left", padx=6)
+        self.save_btn = rounded_button(bar, text=t("rx.save", self.lang), bg="#059669", fg="white",
+                  relief="flat", command=self.save); self.save_btn.pack(side="left", padx=6)
         tk.Label(bar, text=t("rx.saved_note", self.lang),
                  bg=th["bg"], fg=th["muted"], font=("Segoe UI", 8)).pack(side="left")
         hist = RoundedFrame(self, bg=th["panel"], border=th["border"], title=t("rx.history", self.lang), title_fg=th["accent"]); hist.pack(fill="both", expand=True, padx=8, pady=6); hist = hist.inner
@@ -67,17 +67,17 @@ class PrescriptionsTab(tk.Frame):
                                       height=6, style=tree_style("Prescriptions"), pack={"fill": "both", "expand": True, "padx": 4, "pady": 4})
         for c, key in [("id", "rx.col_id"), ("date", "rx.col_date"), ("doctor", "rx.col_doctor"), ("drugs", "rx.col_drugs")]:
             self.tree_hist.heading(c, text=t(key, self.lang))
-        # Round 19 (item 3e): BOTH print buttons on their OWN row
-        # under the history tree (the old side="right" packing
-        # clipped them past the visible edge).
+        # print buttons on their OWN row under the history
+        # tree (side="right" packing clipped them).
         prow = tk.Frame(hist, bg=th["panel"]); prow.pack(fill="x", pady=(0, 4)); self.print_btn_row = prow
         rounded_button(prow, text=t("rx.print_selected", self.lang), bg="#5E5CE6", fg="white",
                   relief="flat", command=self.print_selected).pack(side="left", padx=6, pady=4)
         self.print_direct_btn = rounded_button(prow, text=rx16_t("rx.print_direct", self.lang), bg="#5E5CE6", fg="white", relief="flat", command=lambda: print_rx_preview(self)); self.print_direct_btn.pack(side="left", padx=6, pady=4)
+        _rxhist.build_history_buttons(self, hist)  # B: Edit / Delete saved prescription
         if self.narrow:
             self._apply_narrow()
     def _apply_narrow(self):
-        """Round 22: fit the shell's ~370px column: wrap long labels
+        """fit the shell's ~370px column: wrap long labels
         (anchor="w" -- center anchor clips both sides), shrink trees."""
         for lbl in (self.lbl_disclaimer, self.lbl_meds, self.alert_box):
             lbl.config(wraplength=300, anchor="w")
@@ -92,8 +92,7 @@ class PrescriptionsTab(tk.Frame):
         except Exception:
             pass
     def open_add_drug(self):
-        """Add a new drug (name + composition) - saved persistently, then
-        the drug search list refreshes so the new drug can be picked."""
+        """Add a new drug persistently, then refresh the search list."""
         open_add_drug_dialog(self, on_saved=self._refresh_drugs)
 
     def _refresh_drugs(self):
@@ -115,7 +114,7 @@ class PrescriptionsTab(tk.Frame):
         self.cb_drug._set_values(self.cb_drug._all)
         self.drug_var.set("")
     def on_drug(self, _e=None):
-        self._check(generic_for(self.drug_var.get())); _form.fill_dose(self)  # R23: Dose <- stored strength
+        self._check(generic_for(self.drug_var.get())); _form.fill_dose(self)  # Dose <- stored strength
     def _check(self, generic, prescribed=None):
         if not generic:
             return
@@ -123,16 +122,15 @@ class PrescriptionsTab(tk.Frame):
         if prescribed is None:
             prescribed = [i["generic"] for i in self.items]
         self.alerts = check_interactions(generic, meds, allergies, prescribed)
-        # R28: third dimension -- the drug vs the patient's DISEASES
-        # (new drug_diseases layer), merged + re-sorted by severity;
-        # a severe disease alert gates saving via the same ack path.
+        # drug vs patient DISEASES, merged + re-sorted; a severe
+        # disease alert gates saving via the same ack path.
         self.alerts += check_drug_diseases(generic, self._patient().get("diseases", ""))
         _ord = {"severe": 0, "moderate": 1, "mild": 2}
         self.alerts.sort(key=lambda a: _ord.get(a["severity"], 9))
         _rxitems.show_alerts(self, self.alerts,
                              unclassified=is_unclassified_user_drug(generic))
     def add_item(self):
-        _med = medication_for(self.drug_var.get())  # R63: brand-aware -- a "(Brand)" in the display picks that brand's record, not the first same-generic one
+        _med = medication_for(self.drug_var.get())  # brand-aware -- a "(Brand)" in the display picks that brand's record, not the first same-generic one
         generic = _med["generic_en"] if _med else generic_for(self.drug_var.get())
         if not generic:
             messagebox.showerror(t("rx.error", self.lang), t("rx.select_drug", self.lang)); return
@@ -147,7 +145,7 @@ class PrescriptionsTab(tk.Frame):
                 "duration_days": self.e_dur.get().strip(),
                 "instructions": self.e_inst.get().strip()}
         if edit_idx is not None and self.items[edit_idx]["generic"] == generic:
-            item["brand"] = self.items[edit_idx]["brand"]  # R63: AR display shows no brand -- keep the line's brand when the drug itself is unchanged
+            item["brand"] = self.items[edit_idx]["brand"]  # AR display shows no brand -- keep the line's brand when the drug itself is unchanged
         if edit_idx is not None:
             self.items[edit_idx] = item
             iid = self.tree.get_children()[edit_idx]
@@ -159,7 +157,7 @@ class PrescriptionsTab(tk.Frame):
             self.items.append(item)
             self.tree.insert("", "end", values=(generic, item["dose"], item["frequency"],
                                                 item["duration_days"], item["instructions"]))
-        zebra_tree(self.tree)  # R21 item 6: composed-items list stripes too
+        zebra_tree(self.tree)  # composed-items list stripes too
         self.drug_var.set(""); self.e_inst.delete(0, tk.END)
     def save(self):
         if not self._patient():
@@ -170,23 +168,24 @@ class PrescriptionsTab(tk.Frame):
             messagebox.showerror(t("rx.confirm_title", self.lang),
                 t("rx.confirm_msg", self.lang))
             return
-        pid = save_prescription(self._patient()["file_number"], self.items,
-            self.e_notes.get().strip(), self.app.current_user,
-            [a for a in self.alerts])
-        self.items = []; self.alerts = []; self.has_severe = False; _rxitems.reset_edit_state(self)
-        for i in self.tree.get_children():
-            self.tree.delete(i)
-        self.ack_var.set(False); self.ack.pack_forget()
-        self.alert_box.config(text="")
+        # B: editing a saved prescription updates the SAME record.
+        editing = getattr(self, "_editing_rx_id", None)
+        if editing is not None:
+            pid = update_prescription(editing, self.items,
+                self.e_notes.get().strip(), [a for a in self.alerts])
+            msg_key = "rx.updated_msg"
+        else:
+            pid = save_prescription(self._patient()["file_number"], self.items,
+                self.e_notes.get().strip(), self.app.current_user,
+                [a for a in self.alerts])
+            msg_key = "rx.saved_msg"
+        _rxhist.clear_builder(self)
         self.load(self._patient()["file_number"])
-        refresh_panels_after_save(self)  # round 16: saved Rx must appear in the right-side panel at once
-        messagebox.showinfo(t("rx.saved_title", self.lang), t("rx.saved_msg", self.lang).format(pid=pid))
+        refresh_panels_after_save(self)  # saved Rx must appear in the right-side panel at once
+        messagebox.showinfo(t("rx.saved_title", self.lang), t(msg_key, self.lang).format(pid=pid))
     def print_selected(self):
-        # Round 25: SAME preview flow as the direct-print button
-        # (rx_print.print_rx_preview, which warns when nothing is
-        # selected). The old direct build saved silently and showed
-        # the FULL storage path in its "Saved:" dialog -- storage
-        # paths must never appear in the UI.
+        # same preview flow as direct print; storage paths
+        # must never appear in the UI.
         print_rx_preview(self)
     def load(self, fid):
         meds, allergies = self._meds_allergies()
@@ -196,4 +195,4 @@ class PrescriptionsTab(tk.Frame):
         for rx in list_prescriptions(fid):
             drugs = ", ".join(i["generic"] for i in get_prescription_items(rx["id"]))
             self.tree_hist.insert("", "end", values=(rx["id"], rx["date"], rx["doctor"], drugs))
-        zebra_tree(self.tree_hist)  # R21 item 6
+        zebra_tree(self.tree_hist)

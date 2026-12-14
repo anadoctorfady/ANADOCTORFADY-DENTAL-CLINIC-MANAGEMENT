@@ -1,4 +1,4 @@
-"""Cross-rebuild PhotoImage cache (Round 24, item 8).
+"""Cross-rebuild PhotoImage cache.
 
 Both shell toggles (language, theme) destroy every widget and build
 the whole UI again on the SAME root window, so a PhotoImage created
@@ -22,11 +22,11 @@ Tk draws the label over the image (compound="center"), and the text
 only influences the image through the measured (w, h), which ARE in
 the key.
 
-Bounded, in TWO tiers (Round 52): small images (buttons and other
+Bounded, in TWO tiers: small images (buttons and other
 widgets up to SMALL_PX pixels) and large ones (rounded-frame panels)
 evict independently, so a burst of big panel renders can never flush
 the button working set and vice versa. The toggle key space is
-2 languages x 2 themes x the app's widget sizes; Round 51's single
+2 languages x 2 themes x the app's widget sizes; 's single
 1024-entry / 32M-pixel cache sat AT both caps after every toggle and
 thrashed (a warm toggle re-rendered as much as a cold one) -- the
 tier budgets below hold the full 4-combination working set with
@@ -35,7 +35,7 @@ Single images over MAX_IMAGE_PIXELS are NOT cached at all: layout
 transients produce one-off giant sizes (a 2752x1947 paper tile was
 measured during one build) that would evict the useful entries.
 Widgets always keep their own reference to the image they display
-(and RoundedButton keeps its previous set until _sync() repoints
+(and RoundedButton keeps its previous set until _sync repoints
 it), so an evicted entry can never delete a displayed image.
 """
 from collections import OrderedDict
@@ -66,7 +66,7 @@ def _cache_for(master):
 
 
 def cached_photo(master, key, make_pil):
-    """PhotoImage for `key`: make_pil() renders it on first use only;
+    """PhotoImage for `key`: make_pil renders it on first use only;
     later calls (e.g. the next toggle rebuild) reuse the image.
     Created with master=master, like every PhotoImage in this app."""
     try:

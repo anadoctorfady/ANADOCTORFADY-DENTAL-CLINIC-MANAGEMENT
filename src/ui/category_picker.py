@@ -1,4 +1,4 @@
-"""Round 24 item 9: medication-category picker for the Rx form.
+"""medication-category picker for the Rx form.
 
 Replaces the stock combobox whose dropdown was CLIPPED: its popdown
 measured 169px wide (listbox 152px) against a 179px required width /
@@ -7,10 +7,10 @@ measured 169px wide (listbox 152px) against a 179px required width /
 were cut off mid-word -- worst in the narrow (~370px) shell Rx
 column and under Windows DPI scaling. Contract (identical to the
 old combobox's, see rx_form.py): the bound StringVar (tab.cat_var)
-holds the selection; values are exactly categories(); picking one
+holds the selection; values are exactly categories; picking one
 sets the variable and fires the <<ComboboxSelected>> handlers
-(tab.on_category re-filters the drugs); .get()/.set()/["values"]
-behave as the combobox's did (.set() alone fires nothing).
+(tab.on_category re-filters the drugs);.get/.set/["values"]
+behave as the combobox's did (.set alone fires nothing).
 The control is a read-only rounded display (value + arrow); its
 popup Toplevel is sized from the LONGEST value's measured text
 width + scrollbar + padding -- independent of the host column --
@@ -94,7 +94,7 @@ class CategoryPicker(_RoundedBorder):
 
     def bind(self, sequence=None, func=None, add=None):
         """<<ComboboxSelected>> handlers are stored and fired by
-        select_value(); other sequences bind on the frame AND its
+        select_value; other sequences bind on the frame AND its
         clickable parts (a click lands on the label, not the frame)."""
         if func is None: return tk.Frame.bind(self, sequence)
         if sequence == "<<ComboboxSelected>>":

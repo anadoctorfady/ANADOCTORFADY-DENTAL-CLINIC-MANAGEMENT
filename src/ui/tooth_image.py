@@ -1,9 +1,9 @@
-"""Tooth image loading for the dental chart (round 15; round 33
+"""Tooth image loading for the dental chart (;
 per-tooth assets).
 
-Round 33: assets/teeth/ holds ONE anatomically differentiated AI
-render per FDI tooth - 'tooth_11.png' .. 'tooth_85.png' for all 32
-permanent + 20 deciduous teeth (the owner ruled no two teeth may
+assets/teeth/ holds ONE anatomically differentiated AI
+render per FDI tooth - 'tooth_11.png'.. 'tooth_85.png' for all 32
+permanent + 20 deciduous teeth (the user ruled no two teeth may
 share a render; left-side teeth are true anatomical mirrors of the
 right-side renders, mesial toward the midline). See
 app_screens/teeth_ai/convert_r33_teeth.py for the pipeline.

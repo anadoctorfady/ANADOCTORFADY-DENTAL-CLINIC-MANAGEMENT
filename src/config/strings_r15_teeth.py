@@ -1,4 +1,4 @@
-"""Round 15 strings (2026-11-10): upper-teeth flip + chart background.
+"""strings: upper-teeth flip + chart background.
 
 The flip (upper roots up) and the chart background (main background
 instead of the white panel) are purely visual - they add NO new

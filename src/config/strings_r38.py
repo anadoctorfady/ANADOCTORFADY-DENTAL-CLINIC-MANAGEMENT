@@ -1,8 +1,8 @@
-"""Round 38 strings: payment entry / payments review / patient
+"""payment entry / payments review / patient
 credit / image viewer controls.
 
 EN + AR dicts with a local reader (same pattern as
-strings_r24_session): prefer these dicts, then EN, then t().
+strings_r24_session): prefer these dicts, then EN, then t.
 Placeholders: {amount}.
 """
 from src.config.strings import t
@@ -63,6 +63,6 @@ AR = {
 
 
 def r38_t(key, lang="en"):
-    """Round-38 string: this module first, then t()."""
+    """Round-38 string: this module first, then t."""
     d = AR if lang == "ar" else EN
     return d.get(key) or EN.get(key) or t(key, lang)

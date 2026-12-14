@@ -1,11 +1,11 @@
-"""Flexible finance totals (Round 12, Job 9a): the admin/doctor chooses
+"""Flexible finance totals (Job 9a): the admin/doctor chooses
 which cost components the displayed totals include — lab costs,
 salaries, expenses — each independently toggleable, so lab alone,
 lab+salaries, or everything can be seen without opening each tab.
 
 Income and debts are always shown (they are not cost components).
 Net = income - included expenses - included salaries - included lab.
-Salary payments count as center expenses (owner rule), split out here
+Salary payments count as center expenses, split out here
 so the caller can show them separately. Role rules live in the UI:
 a doctor's view never receives center components at all.
 """
@@ -20,7 +20,7 @@ def _norm(code, base):
 
 
 def normalize_tooth_key(raw):
-    """Canonical financials bucket key for a tooth selection (R23):
+    """Canonical financials bucket key for a tooth selection:
     the comma-joined SORTED tooth numbers ('16', '16,36'); '' for an
     empty/blank selection. Rows were saved as ','.join of the chart
     selection (already sorted), so normalizing both sides makes
@@ -34,7 +34,7 @@ def patient_tooth_totals(patient_file, tooth):
     bucket, in the base currency (same *_syp columns and fallbacks as
     finance.patient_totals). Rows whose tooth_number normalizes to
     the same key sum together; tooth '' sums ONLY the general rows
-    (empty/NULL tooth) -- the general bucket. finance.patient_totals()
+    (empty/NULL tooth) -- the general bucket. finance.patient_totals
     remains the sum over ALL buckets."""
     init_db()
     key = normalize_tooth_key(tooth)
@@ -71,7 +71,7 @@ def flexible_totals(start=None, end=None, include_lab=True,
         return (f" WHERE {col} BETWEEN ? AND ?", [start, end]) if start and end else ("", [])
 
     w, a = rng("visit_date")
-    # R23 item 6: currency-aware conversion (conv_sql) -- a foreign
+    # currency-aware conversion (conv_sql) -- a foreign
     # row with no saved rate no longer folds raw into base totals.
     inc = q("SELECT COALESCE(SUM(" + conv_sql("paid_syp", "paid_amount") + "),0) FROM financials" + w, [base, base] + a)
     debt = q("SELECT COALESCE(SUM(" + conv_sql("remaining_syp", "remaining") + "),0) FROM financials" + w, [base, base] + a)
@@ -103,12 +103,12 @@ def flexible_totals(start=None, end=None, include_lab=True,
 
 
 def conv_sql(syp_col, raw_col, prefix=""):
-    """SQL expression (R23 item 6): a financial row's amount in the
+    """SQL expression: a financial row's amount in the
     BASE currency, currency-aware. Base-currency rows use the stored
     *_syp value (raw fallback, as before). FOREIGN rows count ONLY
     when a conversion was actually stored (exchange_rate present:
     *_syp, else raw x rate) -- a foreign row with NO rate contributes
-    0 here and is surfaced RAW by unconverted_totals(), never folded
+    0 here and is surfaced RAW by unconverted_totals, never folded
     into base totals at its raw face value. Bind [base, base]."""
     p = prefix
     return (f"CASE WHEN COALESCE(NULLIF(TRIM({p}currency),''),?) = ? "
@@ -119,7 +119,7 @@ def conv_sql(syp_col, raw_col, prefix=""):
 
 
 def converted_amounts(row, base=None):
-    """Python twin of conv_sql() for one row dict: (total, paid,
+    """Python twin of conv_sql for one row dict: (total, paid,
     remaining) in base currency; foreign + no rate -> (0, 0, 0)."""
     base = base or default_currency()
     cur = _norm(row.get("currency"), base)
@@ -138,7 +138,7 @@ def converted_amounts(row, base=None):
 
 
 def group_raw_amounts(rows):
-    """Group financial row dicts by their OWN currency (R23 item 6):
+    """Group financial row dicts by their OWN currency:
     [{currency, total, paid, remaining}] RAW sums, sorted by code.
     Used by the invoice + patient report so a document is issued in
     the currency(s) the patient actually paid in -- never converted

@@ -3,8 +3,8 @@ settings, users, about, sync guide. EN holds the EXACT text shown in
 English mode today (single-language: EN values contain no Arabic); AR holds
 natural Modern Standard Arabic (Levantine-friendly) for a dental
 clinic. Only EN/AR dicts live here; src/config/strings.py merges
-them into t(). Placeholders ({d}, {name}, {rate:g} ...) are filled
-by callers with .format()."""
+them into t. Placeholders ({d}, {name}, {rate:g}...) are filled
+by callers with.format."""
 EN = {
     'appt.title': '📅 Appointments', 'appt.days': 'Days', 'appt.time': 'Time', 'appt.reason': 'Reason', 'appt.add': 'Add Appointment',
     'appt.selected': 'Selected: {d} {time}', 'appt.col_file': 'File #', 'appt.col_name': 'Patient', 'appt.col_date': 'Date', 'appt.col_time': 'Time',
@@ -41,6 +41,7 @@ EN = {
     'settings.sync_url': 'Sync server URL', 'settings.center_id': 'Center ID', 'settings.sync_empty': 'Empty URL = this device works standalone, fully offline.',
     'settings.save_sync': 'Save sync settings', 'settings.guide_btn': '📖 Linking guide', 'settings.backup': 'Backup DB (.bak)',
     'settings.restore': 'Restore DB (.bak/.db)', 'settings.print_pdf': 'Print PDF (current patient)', 'settings.bilingual_pdf': 'Bilingual PDF',
+    'settings.backup_advice': '💡 Advice: save the backup on a flash drive or on a drive other than C — if Windows or disk C fails, a backup kept only on C is lost with it. The folder you choose is remembered for next time.',
     'settings.rename_frame': ' Rename User ', 'settings.pw_frame': ' Change Password ', 'settings.pw_old': 'Old pass', 'settings.pw_new': 'New pass',
     'settings.pw_confirm': 'Confirm new', 'settings.pw_note': 'Changes YOUR password only. Also updates the sync server when a sync URL is set.',
     'settings.pw_change': 'Change Password', 'settings.about_line': 'About — see the About tab • Contact via Telegram only',
@@ -99,15 +100,15 @@ AR = {
     'fin.usd_rate_label': 'سعر الدولار اليوم ({cur} مقابل 1$):', 'fin.save_rate': 'احفظ سعر اليوم', 'fin.last_saved': 'آخر سعر محفوظ: {rate:g} {cur}',
     'fin.rate_today': 'سعر الصرف اليوم:', 'fin.rate_per': '({cur} مقابل الوحدة)',
     'fin.no_rate': 'لم يتم حفظ سعر بعد', 'fin.base_currency': 'العملة الأساسية: {cur} (غيّرها من الإعدادات)',
-    # R55 (Section D-b): every Latin run in the AR Base line is
+    # (Section D-b): every Latin run in the AR Base line is
     # wrapped in LRM (U+200E, written as an escape so the mark
     # stays visible in source) -- without it the rate "140" jumps
     # before "دخل" in the rendered line. The round-54 LRI/PDI
-    # isolates (U+2066..U+2069) are GONE: on the owner's Windows
+    # isolates (U+2066..U+2069) are GONE: on the user's Windows
     # machine they rendered as small visible marks around the
     # Latin runs under Segoe UI; LRM is zero-width in every font
     # Tk can use (measured 0 in Segoe UI / DejaVu here; Amiri
-    # was removed in round 56)
+    # was removed in )
     # and is the invisible-safe way to hold a Latin run's order.
     'fin.usd_equiv': 'الأساس: \u200e{base}\u200e  •  ≈ \u200e${inc:,.2f}\u200e دخل / \u200e${net:,.2f}\u200e صافي بسعر \u200e{rate:g}\u200e \u200e{base}\u200e',
     'fin.usd_set_rate': 'الأساس: \u200e{base}\u200e — حدّد سعر الدولار لعرض ما يعادله بالدولار', 'fin.gate_wrong': 'اسم المستخدم أو كلمة المرور غير صحيحة', 'fin.err_title': 'خطأ',
@@ -135,6 +136,7 @@ AR = {
     'settings.sync_frame': ' مزامنة الأجهزة ', 'settings.sync_url': 'رابط خادم المزامنة:', 'settings.center_id': 'معرّف المركز:',
     'settings.sync_empty': 'رابط فارغ = الجهاز يعمل مستقلاً دون اتصال.', 'settings.save_sync': 'حفظ إعدادات المزامنة', 'settings.guide_btn': '📖 دليل الربط خطوة بخطوة',
     'settings.backup': 'نسخ قاعدة البيانات احتياطياً (.bak)', 'settings.restore': 'استعادة قاعدة البيانات (.bak/.db)', 'settings.print_pdf': 'طباعة PDF (المريض الحالي)',
+    'settings.backup_advice': '💡 نصيحة: احفظ النسخة الاحتياطية على فلاشة أو على قرص آخر غير قرص ويندوز — فإذا تعطّل ويندوز أو قرصه ضاعت النسخة المحفوظة عليه وحده معه. والمجلد الذي تختاره يُحفظ للمرة القادمة.',
     'settings.bilingual_pdf': 'PDF ثنائي اللغة', 'settings.rename_frame': ' إعادة تسمية مستخدم ', 'settings.pw_frame': ' تغيير كلمة السر ',
     'settings.pw_old': 'كلمة السر القديمة', 'settings.pw_new': 'كلمة السر الجديدة', 'settings.pw_confirm': 'تأكيد الجديدة',
     'settings.pw_note': 'يغيّر كلمة سرك أنت فقط. ويحدّث خادم المزامنة أيضاً عند ضبط رابط مزامنة.', 'settings.pw_change': 'تغيير كلمة السر',

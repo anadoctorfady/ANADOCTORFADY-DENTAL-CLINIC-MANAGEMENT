@@ -1,15 +1,10 @@
-"""Settings storage section: clinic name, centre mobile (R45,
-relabelled R52), centre landline + address (R52), centre logo
-(R30), default nationality (R48), Arabic month names (R52) +
-reports/scans folders. The centre-identity fields themselves live
-in settings_centre_fields.py. Keys: clinic_name, centre_phone,
-centre_landline, centre_address, centre_logo, default_nationality,
-ar_month_names, reports_dir, scans_dir. <200 lines."""
+"""Settings storage section: centre identity + logo,
+print-header designer, folders. Fields live in
+settings_centre_fields / settings_print_header. <200 lines."""
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox
-
-from src.config.settings import REPORTS, SCANS
+from src.config.settings import REPORTS
 from src.config.strings import t
 from src.config.strings_r16_settings import EN as _EN16, AR as _AR16
 from src.config.strings_r30_logo import EN as _EN30, AR as _AR30
@@ -19,10 +14,8 @@ from src.models.database import get_setting, set_setting
 from src.ui.rounded import rounded_button
 from src.ui.rounded_frame import RoundedFrame
 from src.ui.rounded_widgets import RoundedEntry
-
-
 def _s(key, lang):
-    """t() when merged, else this round's own EN/AR dicts."""
+    """t when merged, else this round's own EN/AR dicts."""
     v = t(key, lang)
     if v != key:
         return v
@@ -30,31 +23,26 @@ def _s(key, lang):
     if key in d30:
         return d30[key]
     return (_AR16 if lang == "ar" else _EN16).get(key, key)
-
-
 def resolve_reports_dir():
     """Effective reports folder: custom reports_dir or the default."""
     p = (get_setting("reports_dir", "") or "").strip()
     return Path(p) if p else REPORTS
-
-
 def resolve_scans_dir():
-    """Effective scans folder: custom scans_dir or the default."""
-    p = (get_setting("scans_dir", "") or "").strip()
-    return Path(p) if p else SCANS
-
-
+    """Effective scans folder (R78C one helper: chosen image
+    folder, legacy scans_dir, or the default)."""
+    from src.config import image_location as il
+    return il.scans_dir()
+def resolve_xrays_dir():
+    """Effective xrays folder (same helper as scans)."""
+    from src.config import image_location as il
+    return il.xrays_dir()
 def _lang(tab):
     return getattr(tab, "lang", "en") or "en"
-
-
 def _refresh_labels(tab):
     if hasattr(tab, "_storage_reports_lbl"):
         tab._storage_reports_lbl.config(text=_s("settings.storage_current", _lang(tab)).format(path=resolve_reports_dir()))
-    if hasattr(tab, "_storage_scans_lbl"):
-        tab._storage_scans_lbl.config(text=_s("settings.storage_current", _lang(tab)).format(path=resolve_scans_dir()))
-
-
+    from src.ui.settings_images_ui import refresh_label
+    refresh_label(tab)
 def pick_reports_dir(tab):
     """Folder picker: stores reports_dir at once, updates the label."""
     dest = filedialog.askdirectory(parent=tab, title=_s("settings.reports_dir", _lang(tab)),
@@ -64,36 +52,24 @@ def pick_reports_dir(tab):
     tab.reports_dir_var.set(dest)
     set_setting("reports_dir", dest)
     _refresh_labels(tab)
-
-
 def pick_scans_dir(tab):
-    """Folder picker: stores scans_dir at once, updates the label."""
-    dest = filedialog.askdirectory(parent=tab, title=_s("settings.scans_dir", _lang(tab)),
-                                   initialdir=str(resolve_scans_dir()))
-    if not dest:
-        return
-    tab.scans_dir_var.set(dest)
-    set_setting("scans_dir", dest)
-    _refresh_labels(tab)
-
-
+    """R78C: the scans picker is now the X-ray/image folder
+    picker -- existing images move safely to the chosen folder."""
+    from src.ui.settings_images_ui import pick_images_dir
+    return pick_images_dir(tab)
 def reset_reports_dir(tab):
     """Back to the default reports folder (empty reports_dir)."""
     tab.reports_dir_var.set("")
     set_setting("reports_dir", "")
     _refresh_labels(tab)
-
-
 def reset_scans_dir(tab):
-    """Back to the default scans folder (empty scans_dir)."""
-    tab.scans_dir_var.set("")
-    set_setting("scans_dir", "")
-    _refresh_labels(tab)
-
-
+    """R78C: back to default = move images back beside the DB
+    (or clear a missing folder's choice, with confirmation)."""
+    from src.ui.settings_images_ui import reset_images_dir
+    return reset_images_dir(tab)
 def refresh_logo_preview(tab):
     """Show the stored logo thumbnail, or the 'No logo' text; the
-    Add/Change button label follows whether a logo is set (R30)."""
+    Add/Change button label follows whether a logo is set."""
     if not hasattr(tab, "_logo_preview"):
         return
     lang = _lang(tab)
@@ -114,10 +90,8 @@ def refresh_logo_preview(tab):
     except Exception:
         tab._logo_photo = None
         tab._logo_preview.config(image="", text=path.name)
-
-
 def pick_logo(tab):
-    """File picker: validate + store the logo at once (R30). An
+    """File picker: validate + store the logo at once. An
     invalid image shows a bilingual error and stores NOTHING."""
     dest = filedialog.askopenfilename(
         parent=tab, title=_s("settings.logo_pick_title", _lang(tab)),
@@ -132,25 +106,23 @@ def pick_logo(tab):
                              _s("settings.logo_invalid", _lang(tab)))
         return
     refresh_logo_preview(tab)
-
-
+    getattr(tab, "_header_preview_refresh", lambda: None)()
 def remove_logo(tab):
-    """Remove the stored logo file + setting at once (R30)."""
+    """Remove the stored logo file + setting at once."""
     clear_logo()
     refresh_logo_preview(tab)
-
-
+    getattr(tab, "_header_preview_refresh", lambda: None)()
 def save_storage(tab):
     """Persist the centre-identity fields + folder vars (the folder
     pickers also save at once; this is the section's Save button)."""
     from src.ui.settings_centre_fields import save_centre_fields
-    save_centre_fields(tab)
+    from src.ui.settings_print_header import save_print_header
+    save_centre_fields(tab); save_print_header(tab)  # designer
     set_setting("reports_dir", tab.reports_dir_var.get().strip())
-    set_setting("scans_dir", tab.scans_dir_var.get().strip())
+    # images_dir/scans_dir are owned by the move flow;
+    # writing a stale var here could undo a completed move.
     _refresh_labels(tab)
     messagebox.showinfo(t("settings.saved_title", _lang(tab)), _s("settings.storage_saved", _lang(tab)))
-
-
 def attach_storage_section(body, tab):
     """Build the section into the Settings body; vars live on `tab` so
     the pickers, the Save button and the tests all share them."""
@@ -159,13 +131,13 @@ def attach_storage_section(body, tab):
     frm = RoundedFrame(body, bg=th["panel"], border=th["border"],
                        title=_s("settings.storage_frame", lang), title_fg=th["text"])
     frm.pack(fill="x", padx=10, pady=8)
-    tab.storage_wrap = frm  # R21 item 10: SettingsTab hides this for non-settings-admins
+    tab.storage_wrap = frm  # SettingsTab hides this for non-settings-admins
     frm = frm.inner
     from src.ui.settings_centre_fields import attach_centre_fields
-    attach_centre_fields(frm, tab)  # rows 0..7: clinic identity (R52);
-    # R57: the centre-logo row is 8, NOT 7 -- attach_centre_fields
+    attach_centre_fields(frm, tab)  # rows 0..7: clinic identity;
+    # the centre-logo row is 8, NOT 7 -- attach_centre_fields
     # already uses row 7 for the Arabic month-names picker, and the
-    # logo widgets gridded onto row 7 painted over it (the owner saw
+    # logo widgets gridded onto row 7 painted over it (the user saw
     # the month-name label mixed with the logo thumbnail, and the
     # month combobox hidden behind the logo preview).
     tk.Label(frm, text=_s("settings.logo_label", lang), bg=th["panel"], fg=th["text"]).grid(row=8, column=0, padx=6, pady=4, sticky="w")
@@ -177,23 +149,29 @@ def attach_storage_section(body, tab):
     rounded_button(frm, text=_s("settings.logo_remove", lang), bg=th["panel"], fg=th["text"],
                    command=lambda: remove_logo(tab)).grid(row=8, column=3, padx=4, pady=4)
     refresh_logo_preview(tab)
+    from src.ui.settings_print_header import attach_print_header
+    _next = attach_print_header(frm, tab, 9)  # rows 9..14
     tab.reports_dir_var = tk.StringVar(tab, value=get_setting("reports_dir", "") or "")
     tab.scans_dir_var = tk.StringVar(tab, value=get_setting("scans_dir", "") or "")
-    for row, key, pick, reset in ((9, "settings.reports_dir", pick_reports_dir, reset_reports_dir),
-                                  (10, "settings.scans_dir", pick_scans_dir, reset_scans_dir)):
+    tab.images_dir_var = tk.StringVar(tab, value=get_setting("images_dir", "") or "")
+    for row, key, pick, reset in ((_next, "settings.reports_dir", pick_reports_dir, reset_reports_dir),
+                                  (_next + 1, "settings.images_dir", pick_scans_dir, reset_scans_dir)):
         tk.Label(frm, text=_s(key, lang), bg=th["panel"], fg=th["text"]).grid(row=row, column=0, padx=6, pady=4, sticky="w")
         _lbl = tk.Label(frm, text="", bg=th["panel"], fg=th["muted"], wraplength=420, justify="left")
         _lbl.grid(row=row, column=1, padx=4, pady=4, sticky="w")
-        if row == 9:
+        if row == _next:
             tab._storage_reports_lbl = _lbl
         else:
-            tab._storage_scans_lbl = _lbl
+            tab._storage_images_lbl = _lbl
+            tab._storage_scans_lbl = _lbl  # legacy alias
         rounded_button(frm, text=_s("settings.choose_folder", lang), bg=th["accent"],
                        command=lambda p=pick: p(tab)).grid(row=row, column=2, padx=4, pady=4)
         rounded_button(frm, text=_s("settings.use_default", lang), bg=th["panel"], fg=th["text"],
                        command=lambda r=reset: r(tab)).grid(row=row, column=3, padx=4, pady=4)
     _refresh_labels(tab)
+    tk.Label(frm, text=_s("settings.images_note", lang), bg=th["panel"], fg=th["muted"],
+             wraplength=760, justify="left").grid(row=_next + 2, column=0, columnspan=4, padx=6, pady=4, sticky="w")
     tk.Label(frm, text=_s("settings.storage_note", lang), bg=th["panel"], fg=th["muted"],
-             wraplength=760, justify="left").grid(row=11, column=0, columnspan=4, padx=6, pady=4, sticky="w")
+             wraplength=760, justify="left").grid(row=_next + 3, column=0, columnspan=4, padx=6, pady=4, sticky="w")
     rounded_button(frm, text=_s("settings.storage_save", lang), bg=th["accent"],
-                   command=lambda: save_storage(tab)).grid(row=12, column=0, padx=6, pady=(4, 6), sticky="w")
+                   command=lambda: save_storage(tab)).grid(row=_next + 4, column=0, padx=6, pady=(4, 6), sticky="w")

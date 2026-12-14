@@ -1,32 +1,32 @@
-"""RoundedFrame: a Frame with rounded corners (Round 12, Item B).
+"""RoundedFrame: a Frame with rounded corners (Item B).
 
 A normal Frame with a Canvas behind it that draws a PIL rounded
-rectangle (see rounded.py); the content lives in .inner, inset by
+rectangle (see rounded.py); the content lives in.inner, inset by
 `pad` so its square corners sit inside the curve. The outer frame
 takes the parent's background (or `outer_bg`) so the transparent
 corners blend in. Use it as the rounded container around a ttk
 Treeview (which itself cannot be rounded) and around cards/panels.
 The canvas image is created with master=self: a bare PhotoImage binds
 to tkinter._default_root, which may be a destroyed interpreter after
-an earlier Tk closed (TclError, gate 2026-11-09)."""
+an earlier Tk closed (TclError, gate )."""
 import tkinter as tk
 from src.config.theme import RADIUS_CARD, mode
-from src.ui.image_cache import cached_photo  # R24 item 8: reuse across rebuilds
+from src.ui.image_cache import cached_photo  # reuse across rebuilds
 from src.ui.rounded import rounded_pil
 from src.ui.paper_bg import texturize  # paper texture on panels, light mode only
 
 
 class RoundedFrame(tk.Frame):
-    """A Frame with rounded corners. Children go in .inner.
+    """A Frame with rounded corners. Children go in.inner.
 
     `title` (optional) paints a bold heading at the top of the frame
-    itself - NOT inside .inner: section titles used to be a Label
-    packed into .inner, which broke every section whose children use
-    grid() (Tk forbids pack + grid in one container)."""
+    itself - NOT inside.inner: section titles used to be a Label
+    packed into.inner, which broke every section whose children use
+    grid (Tk forbids pack + grid in one container)."""
 
     def __init__(self, parent, bg, border=None, radius=RADIUS_CARD,
                  pad=6, title=None, title_fg=None, **kw):
-        # R43: the square-cornered .inner must stay INSIDE the curve:
+        # the square-cornered.inner must stay INSIDE the curve:
         # its corner sits at (pad, pad), the corner circle centre at
         # (radius, radius) -- inside iff pad >= radius*(1 - 1/sqrt2).
         # At radius 24 (tables) the old pad 6 would let the tree's
@@ -55,7 +55,7 @@ class RoundedFrame(tk.Frame):
         self.bind("<Configure>", self._redraw, add="+")
 
     def _redraw(self, _e=None):
-        # R51: <Configure> fires repeatedly during layout with
+        # <Configure> fires repeatedly during layout with
         # TRANSIENT sizes; rendering every one (a supersampled PIL
         # render + PhotoImage per size) dominated startup/toggles.
         # Coalesce to one trailing redraw at the final size.
@@ -76,9 +76,9 @@ class RoundedFrame(tk.Frame):
             return
         self._size = (w, h)
         _old = self._img  # keep alive until the canvas drops its item
-        # R24 item 8: cached on the toplevel, keyed by every render
+        # cached on the toplevel, keyed by every render
         # parameter - size, radius, bg, border AND theme mode (mode
-        # decides whether texturize() blends the paper tile in).
+        # decides whether texturize blends the paper tile in).
         self._img = cached_photo(
             self, ("frame", w, h, self._radius, self._bg, self._border, mode()),
             lambda: texturize(rounded_pil(w, h, self._radius, self._bg, self._border)))

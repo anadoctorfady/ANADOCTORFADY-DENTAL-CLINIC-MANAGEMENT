@@ -1,4 +1,4 @@
-"""24-hour edit rule (2026-11-09, owner rule).
+"""24-hour edit rule.
 
 A saved record (visit / procedure / payment) may be edited or deleted
 within 24 hours of creation by its author doctor OR the admin. After
@@ -56,7 +56,7 @@ can_delete = can_edit
 
 def block_reason(lang=None):
     """Single-language explanation shown when editing is refused
-    (round 17: lang=None resolves to the app language setting)."""
+    (lang=None resolves to the app language setting)."""
     if lang not in ("en", "ar"):
         try:
             from src.models.database import get_setting
@@ -68,7 +68,7 @@ def block_reason(lang=None):
     return "Editing is allowed only by the admin after 24 hours"
 
 
-# ---- Model-level enforcement (Job 5, 2026-11-09) -----------------------
+# ---- Model-level enforcement (Job 5, ) -----------------------
 # Tables covered by the 24h rule + their fallback date column (used
 # when created_at is NULL, e.g. rows saved before this round).
 _TABLE_DATES = {"complaints": "visit_date", "diagnoses": "visit_date",
@@ -143,7 +143,7 @@ def authorize_edit(conn, table, row_id, role, username, lang=None, now=None):
             "fallback_date": fallback}
 
 
-# ---- Round 49 (Section F): DATE editing is ADMIN-ONLY -------------
+# ---- (Section F): DATE editing is ADMIN-ONLY -------------
 # Layered ON TOP of the 24h rule above: a doctor who may edit a
 # record's content within 24h still may NOT move it to another date.
 def can_edit_date(role):

@@ -10,8 +10,8 @@ except ImportError:
 # (e.g. 15/02/2026); the DB keeps ISO YYYY-MM-DD (see database.py).
 BIRTH_FORMAT = "DD/MM/YYYY"
 # Legacy bilingual constant, kept for import compatibility only
-# (patient_form imports it). New code must use invalid_birth_msg():
-# round 17 language purity — user-visible text is ONE language.
+# (patient_form imports it). New code must use invalid_birth_msg:
+# language purity — user-visible text is ONE language.
 INVALID_BIRTH_MSG = ("Invalid birth date — use DD/MM/YYYY "
     "/ تاريخ ميلاد غير صحيح — استخدم DD/MM/YYYY")
 _INVALID_EN = "Invalid birth date — use DD/MM/YYYY"
@@ -28,7 +28,7 @@ def invalid_birth_msg(lang=None):
     """Single-language invalid-birth message (lang=None -> app language)."""
     return _INVALID_AR if _app_lang(lang) == "ar" else _INVALID_EN
 def parse_birth_date(s, lang=None):
-    """Lenient front-door (round 19), strict RESULT: accepts
+    """Lenient front-door, strict RESULT: accepts
     d/m/yyyy, dd/m/yyyy, d/mm/yyyy, dd/mm/yyyy (1-2 digit day and
     month, slashes, optional surrounding spaces) and 8 consecutive
     digits ddmmyyyy; the normalised date must be a REAL calendar
@@ -57,11 +57,11 @@ def parse_birth_date(s, lang=None):
             raise ValueError(msg) from None
     raise ValueError(msg)
 def parse_birth_date_lenient(s, lang=None):
-    """Explicit lenient entry point (round 19): same rules as
-    parse_birth_date(); named for callers that handle typed input."""
+    """Explicit lenient entry point: same rules as
+    parse_birth_date; named for callers that handle typed input."""
     return parse_birth_date(s, lang=lang)
 def normalize_birth_input(s, lang=None):
-    """Typed birth text -> strict DD/MM/YYYY (round 19 focus-out
+    """Typed birth text -> strict DD/MM/YYYY (focus-out
     reformatting); raises ValueError (invalid_birth_msg) if invalid."""
     return parse_birth_date_lenient(s, lang=lang).strftime("%d/%m/%Y")
 def format_birth_date(value):

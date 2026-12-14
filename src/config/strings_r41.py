@@ -1,6 +1,6 @@
-"""Round 41 strings: the dental chart's jaw-selection shortcut
-buttons (item 3). EN + AR dicts with a local reader (same pattern
-as strings_r40): prefer these dicts, then EN, then t()."""
+"""the dental chart's jaw-selection shortcut
+buttons. EN + AR dicts with a local reader (same pattern
+as strings_r40): prefer these dicts, then EN, then t."""
 from src.config.strings import t
 
 EN = {
@@ -17,6 +17,6 @@ AR = {
 
 
 def r41_t(key, lang="en"):
-    """Round-41 string: this module first, then t()."""
+    """Round-41 string: this module first, then t."""
     d = AR if lang == "ar" else EN
     return d.get(key) or EN.get(key) or t(key, lang)

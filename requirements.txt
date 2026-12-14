@@ -6,4 +6,9 @@ hijri-converter>=2.3.0
 arabic-reshaper>=3.0.0
 python-bidi>=0.4.2
 Pillow>=10.0.0
+# Round 66: zstandard for live X-ray sensor (.iosb) decompression.
+# 32-bit cp311 wheel verified on PyPI: zstandard 0.26.0 (448 kB).
+# Windows 7 runtime behaviour of the zstandard C extension is
+# unproven on Linux.
+zstandard>=0.23.0
 # Optional: pydicom>=2.4 - only for CBCT (.dcm) slice preview; app works without it

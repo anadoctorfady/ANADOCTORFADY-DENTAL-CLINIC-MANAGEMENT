@@ -1,8 +1,8 @@
-"""Round 26: genuinely searchable picker for the two remaining
+"""genuinely searchable picker for the two remaining
 SearchableCombobox hosts -- patient-form NATIONALITY and the Rx
-DRUG combobox. Same root cause as round 25 item 5: _on_key rewrote
+DRUG combobox. Same root cause as _on_key rewrote
 the values on <KeyRelease> but NEVER opened the popdown, so typed
-filtering was invisible. Modelled on currency_picker (round 25):
+filtering was invisible. Modelled on currency_picker:
 read-only rounded display; click or a printable key opens a popup
 whose FILTER ENTRY has focus; typing narrows the visible list
 live via searchable.filter_list over every item field (code / EN
@@ -11,7 +11,7 @@ Picking sets the bound variable to the EXACT display string the
 old combobox held and fires <<ComboboxSelected>>, so host
 contracts survive (nationality_en_for on save; generic_for, dose
 auto-fill and alerts on the Rx tab). Compat for hosts that poked
-the old combobox: ._items, ._all, ._set_values(), ._on_key()."""
+the old combobox:._items,._all,._set_values,._on_key."""
 import tkinter as tk
 from tkinter import font as tkfont
 from src.config.strings import t
@@ -87,7 +87,7 @@ class SearchablePicker(_RoundedBorder):
         return super().configure(merged) if merged else None
     config = configure
     def bind(self, sequence=None, func=None, add=None):
-        """<<ComboboxSelected>> handlers are stored for select_value()."""
+        """<<ComboboxSelected>> handlers are stored for select_value."""
         if func is None: return tk.Frame.bind(self, sequence)
         if sequence == "<<ComboboxSelected>>":
             self.__dict__.setdefault("_sel_handlers", []).append(func); return ""

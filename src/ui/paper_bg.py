@@ -1,14 +1,14 @@
-"""Warm beige paper texture (Round 13, Item 5) - LIGHT mode only.
+"""Warm beige paper texture (Item 5) - LIGHT mode only.
 
 The 256 tile (assets/paper_texture.png) is PIL-generated from Warm
 Sand #F6F1E9: per-pixel grain (+/-5), faint wrapped fibres, soft
 mottling, all low-contrast; tileable by construction. Helpers:
-attach_paper_bg() tiles it on a Canvas behind a window's children
-(root background); texturize() blends it into a PIL image
-(RoundedFrame panels); apply_treeview_paper() gives the patient-list
+attach_paper_bg tiles it on a Canvas behind a window's children
+(root background); texturize blends it into a PIL image
+(RoundedFrame panels); apply_treeview_paper gives the patient-list
 Treeview a tiled paper field. DARK mode: all three no-op. The tile
 is also generated in memory at runtime, so a missing asset never
-breaks the app. R24 item 8: tiled PIL images + the root PhotoImage
+breaks the app. tiled PIL images + the root PhotoImage
 are cached (see image_cache.py), not re-tiled on every rebuild.
 """
 import random
@@ -24,7 +24,7 @@ ASSETS = Path(__file__).resolve().parent.parent.parent / "assets"
 TEXTURE_PATH = ASSETS / "paper_texture.png"
 TILE, SEED, STRENGTH = 256, 20261109, 0.35  # paper showing through a panel
 BASE = (246, 241, 233)  # Warm Sand LIGHT["bg"]
-_tile_cache = None; _TILED_CACHE = {}  # R24: {(w, h): PIL tiled image}, bounded below
+_tile_cache = None; _TILED_CACHE = {}  # {(w, h): PIL tiled image}, bounded below
 
 
 def _wrapped(draw, fn):
@@ -104,7 +104,7 @@ def tile_image():
 
 def tiled_image(w, h):
     """Tile pasted to (w, h); exact repeats, so no visible seams.
-    R24: cached per (w, h) - the tile is deterministic, so a rebuild
+    cached per (w, h) - the tile is deterministic, so a rebuild
     at the same size reuses the PIL image (bounded: 8 sizes, FIFO)."""
     out = _TILED_CACHE.get((w, h))
     if out is None:

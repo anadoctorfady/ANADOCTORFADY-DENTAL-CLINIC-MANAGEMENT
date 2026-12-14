@@ -1,4 +1,4 @@
-"""Round 49 section B: WhatsApp Cloud API client + scheduler.
+"""section B: WhatsApp Cloud API client + scheduler.
 
 Official Meta WhatsApp Business Cloud API only (graph.facebook
 .com template messages), stdlib urllib exactly like telemetry /

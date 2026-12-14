@@ -1,6 +1,6 @@
-"""Country of THIS install for the telemetry payload (Round 38).
+"""Country of THIS install for the telemetry payload.
 
-The owner confirmed Firebase receives install_id / app_version /
+the user confirmed Firebase receives install_id / app_version /
 platform but never the country -- the payload simply never carried
 it (the optional /stats server derived country from the request IP
 server-side; Firebase got no country at all). The country is now
@@ -14,7 +14,7 @@ calls and NO new permissions, in this order:
   4. "unknown".
 
 The result is an ISO 3166 alpha-2 code, uppercase. Computed once
-per process and cached; _reset_cache() exists for tests, which
+per process and cached; _reset_cache exists for tests, which
 stub the three sources deterministically. <200 lines."""
 import locale
 import os
@@ -86,7 +86,7 @@ def _country_from_windows():
 
 
 def _country_from_locale():
-    """Country part of the OS locale (ar_SY / en_US / ...)."""
+    """Country part of the OS locale (ar_SY / en_US /...)."""
     for getter in (locale.getlocale, locale.getdefaultlocale):
         try:
             loc = getter()[0]
@@ -136,7 +136,7 @@ def _country_from_timezone():
 
 def country_code():
     """ISO alpha-2 of this machine's country, or "unknown".
-    Cached after the first call (tests: _reset_cache())."""
+    Cached after the first call (tests: _reset_cache)."""
     global _CACHE
     if _CACHE is None:
         _CACHE = (_country_from_windows() or _country_from_locale()

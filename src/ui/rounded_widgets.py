@@ -1,7 +1,7 @@
-"""Rounded input fields (Round 13, Item 2).
+"""Rounded input fields (Item 2).
 
 Tkinter has NO native rounded Entry / Text: both are square. The
-achievable treatment (same trick round 12 used for buttons/panels)
+achievable treatment (same trick used for buttons/panels)
 is a PIL rounded-rectangle border on a Canvas behind the real
 widget, inset a few px so its square corners sit INSIDE the curve.
 The visible outer edge is genuinely rounded; the inner widget keeps
@@ -19,7 +19,7 @@ by Tk on Win7/10 (Win11 rounds natively); never overrideredirect.
 """
 import tkinter as tk
 from src.config.theme import RADIUS_FIELD, RADIUS_TEXT, current, field_border, is_dark
-from src.ui.image_cache import cached_photo  # R24 item 8: reuse across rebuilds
+from src.ui.image_cache import cached_photo  # reuse across rebuilds
 from src.ui.rounded import rounded_pil
 
 _INNER_KEYS = ("bg", "fg", "font", "state", "textvariable", "show",
@@ -48,7 +48,7 @@ class _RoundedBorder(tk.Frame):
         super().__init__(parent, bg=outer_bg, **kw)
         th = current()
         self._field_bg = field_bg or th["panel"]
-        # R21 item 9: default border = the FIELD_BORDER token (strong,
+        # default border = the FIELD_BORDER token (strong,
         # mode-aware) -- the old theme border was ~invisible on panels.
         self._border = border or field_border(is_dark())
         self._focus_border = th["accent"]
@@ -66,7 +66,7 @@ class _RoundedBorder(tk.Frame):
             return
         self._size = (w, h, border)
         _old = self._img  # keep alive until the canvas drops its item
-        # R24 item 8: cached on the toplevel, keyed by every render
+        # cached on the toplevel, keyed by every render
         # parameter (size, radius, field bg, effective border, width).
         _eff, _bw = border or self._border, 3 if border else 2
         self._img = cached_photo(
@@ -95,10 +95,10 @@ class _RoundedBorder(tk.Frame):
 
     # --- delegation to the inner widget -------------------------------
     # Methods tkinter's Misc/Grid define on EVERY widget (size,
-    # selection_clear, bbox, ...) would shadow the inner widget's own
+    # selection_clear, bbox,...) would shadow the inner widget's own
     # methods of the same name, because __getattr__ only fires for
-    # MISSING attributes (found 2026-11-09: Listbox.size() returned
-    # the Frame's (0, 0), selection_clear() raised Misc's TypeError).
+    # MISSING attributes (found Listbox.size returned
+    # the Frame's (0, 0), selection_clear raised Misc's TypeError).
     # Delegate them explicitly.
     for _name in ("size", "bbox", "selection_clear", "selection_set",
                   "selection_anchor", "selection_includes",
@@ -163,7 +163,7 @@ class _RoundedBorder(tk.Frame):
         return super().cget(key)
 
     # NB: tkinter aliases __getitem__ = cget at CLASS definition time,
-    # so the inherited __getitem__ would bypass the cget() override
+    # so the inherited __getitem__ would bypass the cget override
     # above and read the FRAME's options (e.g. width 0) instead of
     # the inner widget's. Rebind both explicitly.
     def __getitem__(self, key):

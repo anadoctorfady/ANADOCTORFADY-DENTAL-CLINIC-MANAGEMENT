@@ -1,4 +1,4 @@
-"""Round 24 (items 2 + 6): the UNIFIED clinical table builder.
+"""(items 2 + 6): the UNIFIED clinical table builder.
 
 One component replaces the four separate input tables + the
 History tree / Diagnosis-Procedures sub-trees + the Therapeutic
@@ -51,7 +51,7 @@ def build_unified(tab, parent):
     _build_money_row(tab, block)
     # The Save row was packed by build_sections directly under the
     # notes row; repack it UNDER the money row so the entry reads
-    # fields -> notes -> money -> Save session (owner's order).
+    # fields -> notes -> money -> Save session (user's order).
     try:
         tab.save_row.pack_forget()
         tab.save_row.pack(fill="x", padx=3, pady=(0, 1))
@@ -83,7 +83,7 @@ def _build_money_row(tab, parent):
         tk.Label(row, text=text, bg=bg, fg=th["text"], font=f9).pack(side="left", padx=(6, 2))
 
     _lab(t("clinical.col_date", lang))
-    # R40 item 1: Date / Paid wear the distinct box colours (the
+    # Date / Paid wear the distinct box colours (the
     # round-17 intent) now that the old payment zone is gone.
     tab.e_sess_date = RoundedEntry(row, width=10, font=f9b, justify="center",
                                    bg=_box("date")[0], fg=_box("date")[1])
@@ -109,7 +109,7 @@ def _build_money_row(tab, parent):
     for name, w in (("sess_date", tab.e_sess_date), ("sess_tooth", tab.e_sess_tooth),
                     ("sess_total", tab.e_sess_total), ("sess_paid", tab.e_sess_paid)):
         bind_clipboard_picker(w); tab.clipboard_fields[name] = w
-    # R40 item 1: the money strip (currency/rate/doctor/note/
+    # the money strip (currency/rate/doctor/note/
     # invoice/balance) lives in this ONE place, under the money row.
     from src.ui.clinical_money_strip import build_money_strip
     build_money_strip(tab, parent)

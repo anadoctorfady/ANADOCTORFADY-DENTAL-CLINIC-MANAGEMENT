@@ -1,7 +1,7 @@
 """Current-medications-field Templates button for the patient
-form (R57, Section C).
+form.
 
-Round 57: the Allergies and Diseases fields each have a Templates
+the Allergies and Diseases fields each have a Templates
 button; Current Medications had none. The wiring mirrors
 patient_allergies.py exactly -- same button label, same
 EntryTextAdapter bridge to the single-line RoundedEntry, comma

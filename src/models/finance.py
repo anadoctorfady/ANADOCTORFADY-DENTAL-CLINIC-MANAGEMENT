@@ -3,7 +3,7 @@ Base = default_currency setting (SYP by default, changeable). <200 lines."""
 from datetime import datetime
 from src.models.database import get_connection, get_setting, init_db
 from src.models.currency import latest_rate, default_currency
-from src.models.finance_totals import conv_sql  # R23: currency-aware base conversion
+from src.models.finance_totals import conv_sql  # currency-aware base conversion
 def update_payment_checked(conn, financial_id, total=None, paid=None, role=None):
     """Update a payment row only if the role may edit payments (admin
     only, see permissions.can_edit_payments). True on success."""
@@ -19,7 +19,7 @@ def update_payment_checked(conn, financial_id, total=None, paid=None, role=None)
     paid = float(paid) if paid is not None else row[1]
     cur.execute("UPDATE financials SET total_cost=?, paid_amount=?, remaining=? WHERE id=?",
                 (total, paid, total - paid, financial_id))
-    try:  # keep base columns in step, scaling the stored conversion by the raw change (R23: never overwrite *_syp with a foreign row's RAW amounts).
+    try:  # keep base columns in step, scaling the stored conversion by the raw change.
         nts = (row[2] * total / row[0]) if row[2] is not None and row[0] else row[2]
         nps = (row[3] * paid / row[1]) if row[3] is not None and row[1] else row[3]
         nrs = (nts - nps) if nts is not None and nps is not None else None
@@ -48,7 +48,7 @@ def patient_totals(patient_file):
     tot, paid, rem = cur.fetchone(); conn.close()
     return {"total": float(tot), "paid": float(paid), "remaining": float(rem)}
 def debtor_files():
-    """R21 item 11: {file_number} whose remaining > 0, in ONE grouped query -- the same SUM patient_totals() reports, per patient."""
+    """{file_number} whose remaining > 0, in ONE grouped query -- the same SUM patient_totals reports, per patient."""
     base = default_currency()
     conn = get_connection(); cur = conn.cursor()
     cur.execute(f"SELECT patient_file FROM financials GROUP BY patient_file HAVING SUM({conv_sql('remaining_syp','remaining')}) > 0", (base, base))
@@ -67,7 +67,7 @@ def last_treating_doctor(patient_file):
 def doctor_income(username, start=None, end=None):
     """One doctor's OWN income only (base currency): rows whose treating
     doctor is `username`. NULL-doctor rows are EXCLUDED (admin-only, via
-    net_income()). Used by the doctor's "My income" view."""
+    net_income). Used by the doctor's "My income" view."""
     init_db()
     base = default_currency()
     conn = get_connection(); cur = conn.cursor()
@@ -94,7 +94,7 @@ def net_income(start=None, end=None):
     if start and end:
         inc = q(inc_sql + " WHERE visit_date BETWEEN ? AND ?", (base, base, start, end))
         exp = q("SELECT COALESCE(SUM(amount),0) FROM expenses WHERE date BETWEEN ? AND ?", (start, end))
-        # Salaries are center expenses (owner rule): salary_payments has
+        # Salaries are center expenses salary_payments has
         # payment_date, NOT date - same range, own column.
         sal = q("SELECT COALESCE(SUM(amount),0) FROM salary_payments WHERE payment_date BETWEEN ? AND ?", (start, end))
         lab = q("SELECT COALESCE(SUM(cost),0) FROM lab_costs WHERE date BETWEEN ? AND ?", (start, end))

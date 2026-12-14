@@ -3,15 +3,15 @@
 
 The unlock flag lives ONLY on the instance (in memory, never written to
 disk or settings): a fresh instance (app restart) starts locked, and
-lock() (called on logout) re-locks it for the next login.
+lock (called on logout) re-locks it for the next login.
 
-Round 12 (Job 9b): 15-minute auto-lock. is_unlocked() goes False once
+(Job 9b): 15-minute auto-lock. is_unlocked goes False once
 TIMEOUT_SECONDS (900 = 15 min) have passed WITHOUT ANY finance
-activity. Any finance activity resets the timer via touch() (called
+activity. Any finance activity resets the timer via touch (called
 from the finance view: opening the tab, changing a total toggle,
-adding a record, calculating). touch() never unlocks a locked gate.
+adding a record, calculating). touch never unlocks a locked gate.
 
-Round 59: the gate now verifies the per-user FINANCE password
+the gate now verifies the per-user FINANCE password
 (verify_finance); a user with no finance password set still unlocks
 with their login password (fallback).
 """
@@ -44,7 +44,7 @@ class FinanceGate:
 
     def touch(self):
         """Record finance activity: resets the 15-minute timer. A
-        locked gate stays locked — touch() never unlocks."""
+        locked gate stays locked — touch never unlocks."""
         if self._unlocked:
             self._last_activity = time.monotonic()
 

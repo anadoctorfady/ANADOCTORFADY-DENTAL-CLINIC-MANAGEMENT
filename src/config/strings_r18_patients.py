@@ -1,9 +1,9 @@
-"""Round 18 patient strings (2026-11-14) -- worker W2.
+"""patient strings -- worker W2.
 
 Patient info block + Edit/Delete (soft, admin-only) in the shell's
 left column, and the Advanced Search grandfather field. ONLY EN and
-AR dicts + a tiny tr() lookup, copied from strings_r16_patients:
-tr() reads this module first and falls back to t(), so the labels
+AR dicts + a tiny tr lookup, copied from strings_r16_patients:
+tr reads this module first and falls back to t, so the labels
 render in both languages before the coordinator merges this module
 into src.config.strings. Every key needs EN + AR. {name} is the
 patient's full name, {fid} a file number.
@@ -79,7 +79,7 @@ AR = {
 
 
 def tr(key, lang="en"):
-    """Translated string for `key`: this module first, then t()."""
+    """Translated string for `key`: this module first, then t."""
     d = AR if lang == "ar" else EN
     if key in d:
         return d[key]

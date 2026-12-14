@@ -1,8 +1,8 @@
-"""Prescription line edit / delete (Round 63, item A).
+"""Prescription line edit / delete (item A).
 
-The owner reported a prescription line, once added, could neither be
+The once added, could neither be
 edited nor deleted: the items tree in PrescriptionsTab had no affordance
-at all -- add_item() only appended. This module owns the line bar under
+at all -- add_item only appended. This module owns the line bar under
 the tree plus the edit/delete/recheck behaviour, so prescriptions.py
 stays under its 200-line cap.
 
@@ -27,7 +27,7 @@ from src.ui.rounded import rounded_button
 
 
 def build_item_bar(tab):
-    """Edit / Delete buttons under the items tree (Round 63 A)."""
+    """Edit / Delete buttons under the items tree (A)."""
     th = current()
     bar = tk.Frame(tab, bg=th["bg"])
     bar.pack(fill="x", padx=8, pady=(0, 4))

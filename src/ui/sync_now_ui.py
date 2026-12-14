@@ -57,7 +57,7 @@ def prompt_password(parent, username, lang=None):
 
 
 def format_result(res, lang=None):
-    """One-line summary of a sync_now() result dict, in `lang`
+    """One-line summary of a sync_now result dict, in `lang`
     (default: the saved language). English mode keeps the exact
     bilingual wording the old code produced."""
     lang = _lang(lang)

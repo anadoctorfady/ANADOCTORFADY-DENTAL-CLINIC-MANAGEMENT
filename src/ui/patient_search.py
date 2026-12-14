@@ -1,21 +1,18 @@
-"""Advanced patient search panel (round 16, worker A).
+"""Advanced patient search panel (r16; balances/show-all r78).
 
-Sits in the shell's left column under the quick-search box: five
-fields (first name, father's name, grandfather's name, family
-name, ANY phone number) plus Search / Clear. Search matches
-mobile1, mobile2 OR the emergency phone (format-tolerant since
-round 18). Criteria are read by App.load_patients() via
-get_criteria(); Clear empties the fields and re-runs the list
-(which then shows only the open patient, or nothing).
+Left column under quick-search: five fields + Search/Clear;
+criteria read by App.load_patients via get_criteria.
 """
 import tkinter as tk
 from src.config.strings import t
 from src.config.strings_r16_patients import tr as _tr16
 from src.config.strings_r18_patients import tr as _tr18
-from src.config.strings_r19_patients import tr as _tr19
-from src.config.theme import current, mode, name_colors, debt_red, finance_tokens
-from src.models.database import get_connection, init_db
-from src.models.finance import patient_totals
+from src.config.strings_r73 import tr as _tr73
+from src.config.strings_r78a import tr as _tr78
+from src.config.theme import current, mode, name_colors, debt_red, credit_color, finance_tokens
+from src.models.patient_balances import balance_rows
+from src.ui import debtors_view as _dv
+from src.ui import patient_list_all as _all
 from src.ui.rounded import rounded_button; from src.ui.zebra import zebra_tree
 from src.ui.rounded_widgets import RoundedEntry
 
@@ -32,19 +29,10 @@ class AdvancedSearchPanel(tk.Frame):
         # Each entry lives INSIDE its label row (packing an entry
         # created with parent=self into the row would lay it out in
         # the panel instead -- the staircase bug seen in shot r16_01).
-        for key, attr in (("search.first", "e_first"),
-                          ("search.father", "e_father"),
-                          ("search.grandfather", "e_grand"),
-                          ("search.family", "e_family"),
-                          ("search.phone", "e_phone")):
+        for key, attr in (("search.first", "e_first"), ("search.father", "e_father"), ("search.grandfather", "e_grand"), ("search.family", "e_family"), ("search.phone", "e_phone")):
             row = tk.Frame(self, bg=th["list_bg"]); row.pack(fill="x", pady=1)
-            tk.Label(row, text=_tr18(key, self.lang), bg=th["list_bg"],
-                     fg=th["text"], font=("Segoe UI", 9),
-                     width=14, anchor="w").pack(side="left")
-            w = RoundedEntry(row, font=("Segoe UI", 9))
-            w.pack(side="left", fill="x", expand=True)
-            w.bind("<Return>", lambda e: self._on_search())
-            setattr(self, attr, w)
+            tk.Label(row, text=_tr18(key, self.lang), bg=th["list_bg"], fg=th["text"], font=("Segoe UI", 9), width=14, anchor="w").pack(side="left")
+            w = RoundedEntry(row, font=("Segoe UI", 9)); w.pack(side="left", fill="x", expand=True); w.bind("<Return>", lambda e: self._on_search()); setattr(self, attr, w)
         btns = tk.Frame(self, bg=th["list_bg"]); btns.pack(fill="x", pady=4)
         rounded_button(btns, text=_tr16("search.btn", self.lang),
                        bg=th["accent"], fg="white",
@@ -54,16 +42,36 @@ class AdvancedSearchPanel(tk.Frame):
                        bg=th["panel"], fg=th["text"],
                        font=("Segoe UI", 9), padx=14,
                        command=self.clear).pack(side="left")
-        # Round 19 (R19-E): Debtors-only toggle. ON = the patient
-        # list shows ONLY non-deleted patients whose remaining
-        # balance (patient_totals, the one existing computation)
-        # is > 0. OFF = the previous search/list behaviour exactly.
+        # /73/78: Balances toggle. ON = every non-deleted
+        # patient with a NON-ZERO balance: debtors (red) AND
+        # prepaid/credit (teal + mark, signed amount) -- credit
+        # is never hidden. Sort toggle: most-indebted first
+        # (remaining DESC, credit last); default file-number.
+        # Show-all (r78): every patient by file number, no cap,
+        # with count. The two views are mutually exclusive.
         self.debtors_only = False
+        self.debtors_sort_by_debt = False
+        self.show_all = False
+        row = tk.Frame(self, bg=th["list_bg"]); row.pack(fill="x", pady=(4, 0))
         self.btn_debtors = rounded_button(
-            self, text=_tr19("patients.debtors_only", self.lang),
+            row, text=_tr78("patients.balances_only", self.lang),
             bg=th["panel"], fg=th["text"], font=("Segoe UI", 9), padx=14,
             command=self.toggle_debtors)
-        self.btn_debtors.pack(fill="x", pady=(4, 0))
+        self.btn_debtors.pack(side="left", fill="x", expand=True)
+        self.btn_sort_debt = rounded_button(
+            row, text=_tr73("patients.debtors_sort_debt", self.lang),
+            bg=th["panel"], fg=th["text"], font=("Segoe UI", 9), padx=14,
+            command=self.toggle_sort_debt, state="disabled")
+        self.btn_sort_debt.pack(side="left", fill="x", expand=True, padx=(6, 0))
+        row2 = tk.Frame(self, bg=th["list_bg"]); row2.pack(fill="x", pady=(4, 0))
+        self.btn_show_all = rounded_button(
+            row2, text=_tr78("patients.show_all", self.lang),
+            bg=th["panel"], fg=th["text"], font=("Segoe UI", 9), padx=14,
+            command=self.toggle_show_all)
+        self.btn_show_all.pack(side="left", fill="x", expand=True)
+        self.lbl_count = tk.Label(row2, text="", bg=th["list_bg"],
+                                  fg=th["muted"], font=("Segoe UI", 9, "bold"))
+        self.lbl_count.pack(side="left", padx=(8, 0))
         self._wrap_load_patients()
         tk.Label(self, text=_tr16("search.hint", self.lang),
                  bg=th["list_bg"], fg=th["muted"],
@@ -73,36 +81,29 @@ class AdvancedSearchPanel(tk.Frame):
     def get_criteria(self):
         """Non-empty criteria as {first, father, grand, family, phone}."""
         out = {}
-        for key, w in (("first", self.e_first), ("father", self.e_father),
-                       ("grand", self.e_grand), ("family", self.e_family),
-                       ("phone", self.e_phone)):
+        for key, w in (("first", self.e_first), ("father", self.e_father), ("grand", self.e_grand), ("family", self.e_family), ("phone", self.e_phone)):
             v = w.get().strip()
-            if v:
-                out[key] = v
+            if v: out[key] = v
         return out
 
     def clear(self):
         """Empty all fields and refresh the list (open patient only)."""
-        for w in (self.e_first, self.e_father, self.e_grand,
-                  self.e_family, self.e_phone):
-            w.delete(0, tk.END)
+        for w in (self.e_first, self.e_father, self.e_grand, self.e_family, self.e_phone): w.delete(0, tk.END)
         self._search_clicked()
 
-    # --- Round 19: debtors-only filter --------------------------------
+    # --- debtors-only filter --------------------------------
 
     def _search_clicked(self):
-        """Search/Clear path: normal refresh, then re-apply the
-        debtors filter when the toggle is ON."""
+        """Search/Clear: refresh, re-apply balances if ON."""
+        if self.show_all:
+            self._show_all_off()
         self._on_search()
         if self.debtors_only:
             self._fill_debtors()
 
     def _wrap_load_patients(self):
-        """Wrap app.load_patients ONCE (the shell's own refreshes --
-        quick-search typing, rebuilds -- call it directly, bypassing
-        this panel) so an active debtors filter survives them. With
-        the toggle OFF the wrapper is a pure pass-through, i.e. the
-        previous behaviour byte-for-byte."""
+        """Wrap app.load_patients ONCE so balances/show-all
+        survive shell refreshes; OFF = pure pass-through."""
         app = self.app
         if app is None or not hasattr(app, "load_patients"):
             return
@@ -115,62 +116,76 @@ class AdvancedSearchPanel(tk.Frame):
             panel = getattr(app, "adv_search", None)
             if panel is not None and getattr(panel, "debtors_only", False):
                 panel._fill_debtors()
+            elif panel is not None and getattr(panel, "show_all", False):
+                q = app.search_var.get().strip() if hasattr(app, "search_var") else ""
+                if q or panel.get_criteria():
+                    panel._show_all_off()  # typing a search exits show-all
+                else:
+                    panel._fill_all()
 
         app.load_patients = _wrapped
 
     def debtor_rows(self):
-        """Non-deleted patients whose remaining balance is > 0.
-        The balance comes from patient_totals() -- the existing
-        computation used by the clinical Cost section; no second
-        balance formula is invented here."""
-        init_db()
-        conn = get_connection(); cur = conn.cursor()
-        cur.execute("SELECT file_number, full_name, mobile1 FROM patients "
-                    "WHERE COALESCE(deleted, 0)=0 ORDER BY file_number DESC")
-        rows = [dict(r) for r in cur.fetchall()]
-        conn.close()
-        return [r for r in rows
-                if patient_totals(r["file_number"])["remaining"] > 0]
+        """Non-zero balances file ASC: debtors AND credit (r78)."""
+        return balance_rows()
 
     def _fill_debtors(self):
-        """Replace the shell's patient tree content with debtors
-        only (same row shape + rotating name colours as the shell)."""
+        """Fill the tree with balances (debt red, credit teal +
+        mark, signed amount); file ASC or most-indebted."""
         tree = getattr(self.app, "tree", None)
         if tree is None:
             return
-        for i in tree.get_children():
-            tree.delete(i)
+        for i in tree.get_children(): tree.delete(i)
+        _dv.set_remain_column(tree, _tr73("patients.debtors_remaining", self.lang), True)
         palette = name_colors(mode() == "dark")
         for idx, c in enumerate(palette):
             tree.tag_configure(f"name_{idx}", foreground=c,
                                font=("Segoe UI", 9, "bold"))
-        # R21 item 1: every row here IS a debtor -> red name tag.
+        # debt rows red; credit rows teal (credit_color).
         tree.tag_configure("debt", foreground=debt_red(mode() == "dark"),
                            font=("Segoe UI", 9, "bold"))
-        for i, r in enumerate(self.debtor_rows()):
-            tree.insert("", "end", values=(r["file_number"], r["full_name"],
-                                            r["mobile1"] or ""),
-                        tags=(f"name_{i % len(palette)}", "debt"))
-        zebra_tree(tree)  # R21 item 6
+        tree.tag_configure("credit", foreground=credit_color(mode() == "dark"),
+                           font=("Segoe UI", 9, "bold"))
+        # G: long names shrink a point instead of clipping.
+        tree.tag_configure("longname", font=("Segoe UI", 8, "bold"))
+        rows = self.debtor_rows()
+        if self.debtors_sort_by_debt: rows.sort(key=lambda r: r["remaining"], reverse=True)
+        has_remain = "remain" in tree["columns"]
+        for i, r in enumerate(rows):
+            credit = r.get("is_credit", r["remaining"] < 0)
+            name = _dv.credit_name(r["full_name"], self.lang) if credit else r["full_name"]
+            values = (r["file_number"], name, r["mobile1"] or "")
+            if has_remain: values += (_dv.format_signed(r["remaining"]),)
+            tags = (f"name_{i % len(palette)}", "credit" if credit else "debt") + \
+                (("longname",) if len(name or "") > 26 else ())
+            tree.insert("", "end", values=values, tags=tags)
+        zebra_tree(tree)
+
+    def toggle_sort_debt(self):
+        """Flip sort: file ASC or remaining DESC (credit last)."""
+        self.debtors_sort_by_debt = not self.debtors_sort_by_debt
+        key = "patients.debtors_sort_debt_on" if self.debtors_sort_by_debt else "patients.debtors_sort_debt"
+        self.btn_sort_debt.config(text=_tr73(key, self.lang))
+        if self.debtors_only: self._fill_debtors()
 
     def toggle_debtors(self):
-        """Flip the toggle: ON fills the list with debtors only;
-        OFF re-runs the normal search/list refresh exactly.
-        Round 21 (item 4): the ON state uses the FINANCE accent /
-        btn_text pair of the current mode -- white on the dark
-        theme's accent (#D97736) was only ~2.9:1 and unreadable;
-        the finance pair is >= 5.7:1 in both modes (asserted in
-        tests/test_r21_debtors_btn.py)."""
+        """Flip balances ON/OFF (ON: finance accent pair, sort
+        enabled; OFF: normal list, remain column hidden)."""
         th = current()
         self.debtors_only = not self.debtors_only
         if self.debtors_only:
+            if self.show_all: self._show_all_off()
             fin = finance_tokens(mode() == "dark")
-            self.btn_debtors.config(
-                text=_tr19("patients.debtors_only_on", self.lang),
-                bg=fin["accent"], fg=fin["btn_text"])
+            self.btn_debtors.config(text=_tr78("patients.balances_only_on", self.lang), bg=fin["accent"], fg=fin["btn_text"])
+            self.btn_sort_debt.config(state="normal")
             self._fill_debtors()
         else:
-            self.btn_debtors.config(
-                text=_tr19("patients.debtors_only", self.lang),
-                bg=th["panel"], fg=th["text"])
+            self.btn_debtors.config(text=_tr78("patients.balances_only", self.lang), bg=th["panel"], fg=th["text"])
+            self.btn_sort_debt.config(state="disabled")
+            _dv.set_remain_column(getattr(self.app, "tree", None), "", False)
             self._on_search()
+
+    # show-all delegates (logic in patient_list_all).
+    def _fill_all(self): _all.fill_all_with_count(self)
+    def _show_all_off(self): _all.show_all_off(self)
+    def toggle_show_all(self): _all.toggle_show_all(self)

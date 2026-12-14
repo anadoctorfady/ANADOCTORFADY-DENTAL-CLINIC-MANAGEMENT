@@ -1,4 +1,4 @@
-"""Round 24: Edit for unified-table session rows + the permission
+"""Edit for unified-table session rows + the permission
 checks behind Edit/Delete (delete itself: clinical_session_delete).
 
 PERMISSIONS (standing rules, non-negotiable):
@@ -11,7 +11,7 @@ PERMISSIONS (standing rules, non-negotiable):
   and saving touches clinical text only; Delete of a session WITH
   money is refused (see _delete).
 Edit identity: the tooth stays FIXED in edit mode (its entry box
-is disabled). Round 49 (Section F): the DATE box is disabled too
+is disabled). (Section F): the DATE box is disabled too
 for everyone EXCEPT admin — date editing is admin-only, layered
 on top of the 24h rule (see change_session_date). <200 lines."""
 import tkinter as tk
@@ -135,7 +135,7 @@ def set_editing_ui(tab, session):
         else:
             btn.pack_forget()
     state = "disabled" if editing else "normal"
-    # R49 F: in edit mode the DATE opens only for admin; tooth fixed.
+    # F: in edit mode the DATE opens only for admin; tooth fixed.
     dstate = "normal" if editing and can_edit_date(
         getattr(tab, "current_role", None)) else state
     for attr, st in (("e_sess_date", dstate), ("e_sess_tooth", state)):
@@ -160,7 +160,7 @@ def set_editing_ui(tab, session):
 
 
 def change_session_date(fid, session, new_date, role):
-    """R49 F: move a session to `new_date` — ADMIN ONLY (guard for
+    """F: move a session to `new_date` — ADMIN ONLY (guard for
     the store/save path; layered on the 24h rule). Moves the
     session's own diagnoses / procedures / financial rows, plus
     the visit complaints row when no other session stays on the

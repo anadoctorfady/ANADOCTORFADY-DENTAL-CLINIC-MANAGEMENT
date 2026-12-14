@@ -1,13 +1,13 @@
-"""Clinical finance ACTIONS (round 28 split; round 40 form):
+"""Clinical finance ACTIONS (split; form):
 load / calc for the unified entry's money strip.
 
-Round 40 (item 1): the round-38 standalone "Payment entry" zone
+the round-38 standalone "Payment entry" zone
 is REMOVED — add_fin is gone with it; the unified session entry
 is the ONE payment place (money flow: clinical_money_flow).
 What remains serves the money strip inside the unified area:
 load_costs (doctor default + fresh entry + totals), cur_code,
 rate_label, calc (live conversion of the entry's Paid), and the
-Print invoice button helpers (round 18 item 7: NOT behind the
+Print invoice button helpers (NOT behind the
 finance password). <200 lines."""
 import tkinter as tk
 from tkinter import messagebox
@@ -40,7 +40,7 @@ def load_costs(tab, fid):
     _note = getattr(tab, "e_pay_note", None)
     if _note is not None:
         _note.delete(0, tk.END)
-    refresh_patient_totals(tab, fid); refresh_currency_breakdown(tab, fid)  # R19-E
+    refresh_patient_totals(tab, fid); refresh_currency_breakdown(tab, fid)
     try:
         tab.calc()
     except Exception:
@@ -84,7 +84,7 @@ def calc(tab, _e=None):
         else:
             try:
                 r = float(tab.e_rate.get())
-                # R40: the conversion reads the ONE entry's Paid.
+                # the conversion reads the ONE entry's Paid.
                 base_amt, _ = convert(float(tab.e_sess_paid.get() or 0), cur, tab.base_cur, rate=r)
                 tab.lbl_conv.config(text=t("clinical.converted_fmt", lang).format(amt=f"{base_amt:,.0f}", base=tab.base_cur, rate=f"{r:g}"))
             except Exception:

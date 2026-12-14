@@ -1,10 +1,10 @@
-"""PIL renderers for rounded widgets (Round 51: split out of
+"""PIL renderers for rounded widgets (split out of
 rounded.py for the 200-line cap; rounded.py re-exports both names).
 
 rounded_pil: RGBA rounded rectangle, transparent corners. The
 corners are drawn at 4x and downscaled -- a plain 1x PIL draw has
-NO antialiasing, so corners rendered as visible staircases (R43).
-R51: the downscale is Image.reduce (exact 4x4 area coverage --
+NO antialiasing, so corners rendered as visible staircases.
+the downscale is Image.reduce (exact 4x4 area coverage --
 the true antialiasing integral, and several times faster than the
 old LANCZOS resize, whose ringing also pulled edge colours off
 their true values). Fast path for large images: only the four
@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw
 
 from src.config.theme import GRADIENT
 
-_SS = 4  # supersample factor for corner antialiasing (R43)
+_SS = 4  # supersample factor for corner antialiasing
 _FAST_MIN_PIXELS = 20000  # below this the legacy path is already fast
 
 

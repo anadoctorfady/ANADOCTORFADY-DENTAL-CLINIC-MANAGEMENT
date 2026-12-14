@@ -1,4 +1,4 @@
-"""Round 41 (item 3): jaw-selection shortcut buttons for the
+"""jaw-selection shortcut buttons for the
 dental chart. Three buttons in the chart header — select ALL
 teeth of both jaws, the UPPER jaw only, or the LOWER jaw only —
 acting on whichever chart is displayed (permanent or deciduous),
@@ -28,7 +28,7 @@ def jaw_sets(chart):
 def select_jaw(chart, scope):
     """Replace the chart selection with one jaw scope ('all' =
     both jaws) and notify exactly like a tooth click does.
-    Round 43 (owner): pressing the button whose set is ALREADY the
+    (user): pressing the button whose set is ALREADY the
     exact selection toggles it OFF -- selection cleared, the entry
     tooth box emptied via on_select([]), and the chart's optional
     on_jaw_clear hook (set by the clinical tab) scrubs that set's

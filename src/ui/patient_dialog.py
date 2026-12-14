@@ -1,10 +1,10 @@
-"""Round 17 item 7: "+ New Patient" as a MODAL dialog. <200 lines.
+""""+ New Patient" as a MODAL dialog. <200 lines.
 
 The new-patient entry form exists ONLY here: pressing "+ New
 Patient" opens this tk.Toplevel (transient + grab_set) over whatever
 tab is current -- no tab navigation, and no PatientForm is hosted
 permanently anywhere. The form itself contains no dental chart
-(item 1: a new patient has no file yet).
+(a new patient has no file yet).
 
 On a successful save the dialog closes and the new patient becomes
 current and opens (load_patients + select_patient, so the Clinical
@@ -24,7 +24,7 @@ from src.ui.rounded import rounded_button
 
 def open_new_patient_dialog(app, parent=None):
     """Open the modal new-patient dialog over `parent` (default: the
-    app window). Returns the Toplevel (its .form is the PatientForm).
+    app window). Returns the Toplevel (its.form is the PatientForm).
     The caller (shell.new_patient) has already cleared the current
     patient and the clinical tab, so nothing of the previous patient
     shows behind or inside the dialog."""
@@ -66,13 +66,13 @@ def open_new_patient_dialog(app, parent=None):
 
 
 def open_edit_patient_dialog(app, file_number, parent=None):
-    """Round 18: open the patient form in EDIT mode as a modal
+    """open the patient form in EDIT mode as a modal
     dialog for an existing patient (the shell info block's Edit
-    button). Reuses PatientForm + fill(): the form's save updates
+    button). Reuses PatientForm + fill: the form's save updates
     when app.current_patient is this patient (set here), and its
     duplicate check excludes this file, so keeping the same name
     is fine while taking another patient's name is refused.
-    Returns the Toplevel (its .form is the PatientForm), or None
+    Returns the Toplevel (its.form is the PatientForm), or None
     when the patient does not exist / is soft-deleted. On a
     successful save the dialog closes and the app reloads the
     list + re-selects the patient (info block and clinical tab

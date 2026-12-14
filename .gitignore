@@ -27,8 +27,27 @@ installer/output/
 .env
 *.pem
 *.key
+# Code-signing certificate + password: owner PC only, NEVER commit
+*.pfx
+*.p12
+my_certificate.*
 
 # Logs / OS files
 *.log
 .DS_Store
 Thumbs.db
+
+# Owner-private build/test tooling + server/sync code — stays with
+# the owner, never public (round 68 split, extended round 80:
+# server/ and the Firebase rules file are private too; round 81:
+# SYNC_AND_ROLES.md private too; the app's own sync client in
+# src/ stays public)
+installer/
+tests/
+scripts/
+server/
+run_tests.py
+*.bat
+firebase_rules_r63.json
+README_MODULAR.md
+SYNC_AND_ROLES.md

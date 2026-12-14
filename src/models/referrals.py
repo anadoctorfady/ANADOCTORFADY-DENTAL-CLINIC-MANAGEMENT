@@ -1,4 +1,4 @@
-"""Referrals (round 19, item 11): a patient referred to another
+"""Referrals (item 11): a patient referred to another
 doctor -- an internal user (role doctor/admin) or an external
 doctor typed by name. One row per referral: who referred
 (from_user = the logged-in username), to whom (to_doctor = the
@@ -8,19 +8,19 @@ both) and created_at (ISO timestamp, defaults to now).
 
 Schema follows the late-schema pattern of notes.py / salaries.py:
 ensure_tables(conn) is idempotent (CREATE TABLE IF NOT EXISTS),
-is wired into init_db() in database.py next to the other
+is wired into init_db in database.py next to the other
 late-schema ensures, and every public function self-ensures on
 its own connection, so an existing DB gains the table on first
 use even before any migration runs. <200 lines.
 
-Round 23 (item 8): referrals now SYNC. A nurse's referral was
+referrals now SYNC. A nurse's referral was
 saved + shown locally but never left her device -- add_referral
 queued nothing, the push payload had no referrals key, and the
 server had no referrals table. Referrals are immutable (never
 edited), so created_at doubles as the last-write-wins
 updated_at; center_id rides in the sync payload (set at push
-time, like visits). add_referral() queues the row;
-queue_all_referrals() backfills rows created before round 23.
+time, like visits). add_referral queues the row;
+queue_all_referrals backfills rows created before.
 """
 import json
 import sqlite3
@@ -61,7 +61,7 @@ def add_referral(patient_id, from_user, to_doctor, note):
              (note or "").strip(), _now()))
         rid = cur.lastrowid
         try:
-            queue_referral(conn, rid)  # R23: sync queue (see header)
+            queue_referral(conn, rid)  # sync queue (see header)
         except Exception:
             pass  # referral saved; queueing retries via backfill
         conn.commit()
@@ -94,7 +94,7 @@ def queue_referral(conn, referral_id):
 
 def queue_all_referrals(conn):
     """Backfill: queue every referral that has NO sync_queue entry
-    at all (rows created before round 23). Already-queued rows
+    at all (rows created before ). Already-queued rows
     (synced or not) are left alone. Returns how many were queued."""
     from src.models.sync import ensure_tables as _sync_tables
     ensure_tables(conn); _sync_tables(conn)
@@ -187,7 +187,7 @@ def list_referrals(patient_id):
 
 
 def get_referral(referral_id):
-    """One referral dict by id, or None (round 24: printing)."""
+    """One referral dict by id, or None (printing)."""
     if not referral_id:
         return None
     conn = get_connection()

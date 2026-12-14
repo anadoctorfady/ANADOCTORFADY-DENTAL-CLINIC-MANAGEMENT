@@ -4,7 +4,7 @@ scrollable read-only text window — no external file, no browser —
 so it works fully offline. Covers: the sync server, installing /
 starting it, LAN vs internet, port 8001, the first-hosting safety
 flow, users with their own names, sync URL + center, Sync Now,
-attendance, and troubleshooting. R19 item 7: text sits inside a
+attendance, and troubleshooting. text sits inside a
 RoundedFrame (its own square corners are inset by the frame pad).
 """
 import tkinter as tk
@@ -174,7 +174,7 @@ GUIDE_TEXT = GUIDE_EN + "\n" + GUIDE_AR  # legacy combined text (kept for tests)
 
 
 def guide_text(lang="en"):
-    """Guide body in the app language only (round 16: no mixed text)."""
+    """Guide body in the app language only (no mixed text)."""
     return GUIDE_AR if lang == "ar" else GUIDE_EN
 GUIDE_SECTIONS = ["sync server", "port 8001", "first-hosting safety",
                   "Sync Now", "attendance", "troubleshooting",

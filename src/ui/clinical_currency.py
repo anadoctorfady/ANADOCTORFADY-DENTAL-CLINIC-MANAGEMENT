@@ -1,4 +1,4 @@
-"""Clinical finance per-currency breakdown (Round 19, Job R19-E).
+"""Clinical finance per-currency breakdown (Job ).
 
 When the open patient has financial records in MORE THAN ONE
 currency, a compact breakdown block appears under the clinical
@@ -14,7 +14,7 @@ from src.config.strings import t
 from src.config.theme import TABLE, is_dark
 from src.models.finance_currency import patient_totals_by_currency
 
-# Round 21 (item 3): in dark mode the finance SECTION takes the
+# in dark mode the finance SECTION takes the
 # cost boxes' treatment -- its background becomes the Total box's
 # deep brown (#92400E, BOXES below) and its label
 # colours switch to the boxes' light foregrounds. Light mode is
@@ -22,7 +22,7 @@ from src.models.finance_currency import patient_totals_by_currency
 FIN_BG_DARK = "#92400E"
 
 # Distinct box colours: name -> ((light bg, fg), (dark bg, fg)).
-# Round 40: moved here from clinical_finance (deleted with the
+# moved here from clinical_finance (deleted with the
 # round-38 Payment entry zone) — the unified entry's Date / Paid
 # boxes and the rate-date box wear them now.
 BOXES = {"total": (("#FDE68A", "#2C241D"), ("#92400E", "#FFFFFF")),
@@ -51,7 +51,7 @@ def fin_muted():
 
 def build_currency_breakdown(tab, parent):
     """Create the (initially empty) breakdown frame under the
-    totals row of the clinical finance section. Round 24: the
+    totals row of the clinical finance section. the
     frame also carries the PATIENT totals line (tab.lbl_pat_
     totals) -- the finance boxes are a per-payment entry now
     (session_money semantics), so the patient's cumulative
@@ -70,7 +70,7 @@ def build_currency_breakdown(tab, parent):
 
 def refresh_patient_totals(tab, fid):
     """Fill tab.lbl_pat_totals from finance.patient_totals (base
-    currency); blank when no patient / no label. Round 38: a
+    currency); blank when no patient / no label. a
     NEGATIVE remaining is patient CREDIT (advance payments) — the
     line switches to the credit wording + the credit colour
     (theme.credit_color on this section's background)."""

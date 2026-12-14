@@ -1,11 +1,11 @@
-"""Round 12 strings (2026-11-09): mouse-wheel, editable templates,
+"""strings: mouse-wheel, editable templates,
 clinical save gate, patient alerts, 24h edit rule, last login, scans,
 quick-book, finance totals + auto-lock, permission tree.
 
 Key prefixes (unique per job, never reuse another job's prefix):
-  wheel_*  tpl_*  savegate_*  alert_*  edit24_*  loginlast_*
-  scan_*  appt_*  finlock_*  fintot_*  perm_*
-Merged into t() by strings.py. Every key needs EN + AR.
+  wheel_* tpl_* savegate_* alert_* edit24_* loginlast_*
+  scan_* appt_* finlock_* fintot_* perm_*
+Merged into t by strings.py. Every key needs EN + AR.
 """
 EN = {
     # Save gate (Job 3): all four clinical fields must be filled.

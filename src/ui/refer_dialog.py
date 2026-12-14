@@ -1,4 +1,4 @@
-"""Round 19 (item 11): "Refer patient" dialog. <200 lines.
+""""Refer patient" dialog. <200 lines.
 
 Opened from the patient info block for the CURRENTLY OPEN patient
 (returns None, opens nothing, when no patient is open). Two doctor
@@ -6,7 +6,7 @@ modes, made unambiguous by an "external" checkbox (the pattern
 used elsewhere in the app for mode switches):
 
 - INTERNAL (checkbox off): a combobox of the clinic's doctors --
-  users with role doctor/admin, from src.utils.auth.list_doctors().
+  users with role doctor/admin, from src.utils.auth.list_doctors.
 - EXTERNAL (checkbox on): the combobox is disabled and a free-text
   entry for the outside doctor's name is enabled.
 
@@ -18,18 +18,18 @@ error (app language only) and the dialog stays open.
 
 The note is a Text field with a Templates button opening the
 existing phrase picker for category 'referral' (app language
-only, appends; the 'referral' seeds land with sibling job R19-A).
+only, appends; the 'referral' seeds land with sibling job ).
 Free text is allowed; note = template, free text, or both. The
 date defaults to today (created_at is stamped by the model).
 
 On save: referrals.add_referral(patient_id, from_user = the
 logged-in username, to_doctor, note); clinical history refreshes
-at once. Round 24 (item 1): the dialog STAYS OPEN after a save --
+at once. the dialog STAYS OPEN after a save --
 Print (disabled before any save) is enabled and opens the print
 preview for win.saved_referral_id; a status label confirms the
 save and Cancel becomes Close (closing refreshes clinical too).
-The dialog object carries .doctor_var / .ext_check / .ext_entry /
-.note_text / .patient_id / .save() / .btn_print for tests.
+The dialog object carries.doctor_var /.ext_check /.ext_entry /
+.note_text /.patient_id /.save /.btn_print for tests.
 """
 import tkinter as tk
 from tkinter import messagebox
@@ -75,7 +75,7 @@ def open_refer_dialog(app, parent=None):
             except Exception: pass
         win.destroy()
 
-    # Round 21 (item 7): the buttons frame is packed FIRST with
+    # the buttons frame is packed FIRST with
     # side="bottom" so it ALWAYS claims its height (the round-19
     # layout packed it last and the Save button was clipped off
     # on DPI-scaled Windows builds). The window is sized from its
@@ -145,7 +145,7 @@ def open_refer_dialog(app, parent=None):
                        lang=lang))
     win.btn_templates.pack(side="right")
     win.note_text = RoundedText(body, height=5, font=("Segoe UI", 10),
-                                wrap="word")  # R19 item 7: rounded, not square tk.Text
+                                wrap="word")  # rounded, not square tk.Text
     win.note_text.pack(fill="both", expand=True, pady=(2, 6))
 
     def chosen_doctor():
@@ -168,7 +168,7 @@ def open_refer_dialog(app, parent=None):
                                  tr("refer.no_doctor", lang))
             return False
         win.saved_referral_id = rid
-        # Round 24 (item 1): the dialog STAYS OPEN after a save --
+        # the dialog STAYS OPEN after a save --
         # enable Print for this referral and confirm the save in
         # the status label; Cancel becomes Close. Clinical still
         # refreshes at once, exactly as the round-19 save did.
@@ -184,7 +184,7 @@ def open_refer_dialog(app, parent=None):
     win.save = save
     win.chosen_doctor = chosen_doctor
     win.saved_referral_id = None
-    # R21 item 7: size the window from its content (never smaller
+    # size the window from its content (never smaller
     # than the old 520x380, never taller than the screen allows).
     win.update_idletasks()
     _w = max(520, win.winfo_reqwidth())

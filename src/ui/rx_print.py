@@ -1,4 +1,4 @@
-"""Round 16 prescriptions helpers (worker D): refresh the clinical
+"""prescriptions helpers (worker D): refresh the clinical
 right-side panels after an Rx save, and direct-print a prescription
 via the print-preview contract. Kept out of prescriptions.py so that
 file stays <=200 lines. <200 lines."""
@@ -28,11 +28,11 @@ def _clinical_tab(rx_tab):
 
 
 def refresh_panels_after_save(rx_tab):
-    """Repaint the right-side panels after PrescriptionsTab.save().
+    """Repaint the right-side panels after PrescriptionsTab.save.
     Calls the clinical worker's canonical `refresh_right_panels(tab)`
     when it exists; falls back to the existing
     `refresh_panels(tab, force=True)` -- force is REQUIRED because
-    refresh_panels() no-ops when the patient file_number is unchanged.
+    refresh_panels no-ops when the patient file_number is unchanged.
     Never raises: a stale panel must never break a successful save."""
     tab = _clinical_tab(rx_tab)
     if tab is None:
@@ -69,22 +69,22 @@ def _selected_rx(rx_tab):
 def rx_preview_lines(patient, rx, items, lang="en", clinic_name=""):
     """Plain-text rendering of the prescription in ONE language, in
     the PDF's own order -- the preview_text for show_print_preview.
-    Round 19 root cause: the Rx preview was the ONLY preview with no
-    preview_text, so it fell back to extract_pdf_text(), which needs
+    root cause: the Rx preview was the ONLY preview with no
+    preview_text, so it fell back to extract_pdf_text, which needs
     the external `pdftotext` binary. That binary exists on the Linux
     dev machines (tests passed) but is NOT part of the Windows EXE,
     and the no-pdftotext fallback scrapes raw PDF streams -- embedded
     font programs included -- producing unintelligible symbols in
-    BOTH languages on the owner's machine. Logical (unshaped) text:
+    BOTH languages on the user's machine. Logical (unshaped) text:
     Tk renders it correctly."""
     lang = "ar" if lang == "ar" else "en"
     L = lambda k: rx16_t(k, lang)  # noqa: E731
     p, r = patient or {}, rx or {}
     clinic = str(clinic_name or "").strip()
-    # Round 21 (item 13): mirror the reworked PDF -- the header is
+    # mirror the reworked PDF -- the header is
     # the clinic name alone (or the Rx heading when unset), and the
     # app-name line appears only at the very end (footer, small).
-    # R54 (Section E): the preview shows the same centre-contact
+    # (Section E): the preview shows the same centre-contact
     # block as the PDF header (only the fields the centre set).
     from src.reports.pdf_common import APP_LINE
     from src.reports.centre_contact import centre_contact_lines
@@ -110,7 +110,7 @@ def rx_preview_lines(patient, rx, items, lang="en", clinic_name=""):
                        str(it.get("instructions", ""))) if x))
     if r.get("notes"):
         lines += ["", f"{L('rx.pdf_notes')}: {r['notes']}"]
-    # Round 23 (item 5): no developer dedication line in print preview
+    # no developer dedication line in print preview
     # either -- it mirrors the printed prescription.
     lines += ["", L("rx.pdf_signature"), APP_LINE]
     return lines
@@ -144,10 +144,10 @@ def print_rx_preview(rx_tab):
     except ImportError:
         out = build_pdf_fn(lang)
         messagebox.showinfo(t("rx.pdf_title", lang),
-                            rx16_t("rx.print_no_preview", lang).format(out=Path(out).name))  # R25: file NAME only, never the path
+                            rx16_t("rx.print_no_preview", lang).format(out=Path(out).name))  # file NAME only, never the path
         return
     title = rx16_t("rx.print_preview_title", lang)
-    # preview_text is part of the real preview contract (round 16);
+    # preview_text is part of the real preview contract;
     # the signature check only keeps older test doubles / partial
     # preview modules working -- they fall back to PDF extraction,
     # which report_files now keeps free of font-binary gibberish.

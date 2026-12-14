@@ -1,12 +1,9 @@
 """Settings: reports dir, cloud, change login, backup. <200 lines.
-Scrollable (Canvas + scrollbar, Item 12) so every section — including
-Change Password at the bottom — is reachable. Statistics have NO UI
-here (Item 10): silent/automatic only. Backup/Restore accept .bak.
-Round 21 (item 10): the ADMIN sections (sync/server, storage/clinic
-name, backup/restore, default currency, rename user) require the
-settings.manage permission (admin by default, or admin-granted);
+Scrollable so every section is reachable. Statistics have NO UI here
+(silent/automatic only). ADMIN sections (sync, storage,
+backup/restore, default currency, rename) need settings.manage;
 personal sections (theme, own password) stay available to all."""
-import tkinter as tk
+import os, tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 from src.config.theme import current, mode, RADIUS_FIELD
 from src.config.strings import t
@@ -14,9 +11,9 @@ from src.config.settings import REPORTS, BACKUPS, get_theme_mode, set_theme_mode
 from src.models.currency import LABELS
 from src.utils.currencies import (list_currencies, display as cur_display,
     display_for_code, code_for)
-from src.ui.currency_picker import CurrencyPicker  # R25 item 5: searchable popup picker (was SearchableCombobox, whose typed filter never opened)
+from src.ui.currency_picker import CurrencyPicker  # searchable popup picker (was SearchableCombobox, whose typed filter never opened)
 from src.models.database import get_setting, set_setting
-from src.models.backup_validate import restore_backup_safe, export_backup
+from src.models.backup_validate import restore_backup_safe, export_backup_info, default_backup_name
 from src.ui.settings_sync_guide import open_linking_guide; from src.ui.settings_storage_ui import attach_storage_section
 from src.ui.settings_account import build_password_frames, change_password, rename_user_ui
 from src.utils.auth import get_current_role, get_current_user; from src.ui import settings_sections as _sections
@@ -41,7 +38,7 @@ class SettingsTab(tk.Frame):
         self._win_id = self._canvas.create_window((0, 0), window=body, anchor="nw")
         body.bind("<Configure>", lambda e: self._canvas.configure(scrollregion=self._canvas.bbox("all")))
         self._canvas.bind("<Configure>", lambda e: self._canvas.itemconfigure(self._win_id, width=e.width))
-        # Scoped wheel (round 14): bind_canvas_wheel scopes it here --
+        # Scoped wheel: bind_canvas_wheel scopes it here --
         # the old unscoped bind_all stole the wheel app-wide.
         bind_canvas_wheel(self._canvas)
         self.body = body
@@ -76,10 +73,10 @@ class SettingsTab(tk.Frame):
                  bg=th["panel"], fg=th["muted"]).pack(anchor="w")
         rounded_button(sync, text=t("settings.save_sync", self.lang), bg=th["accent"], fg="white", relief="flat",
                   command=self.save_sync).pack(anchor="w", pady=4)
-        attach_sync_button(sync, self); attach_storage_section(body, self); from src.ui.settings_whatsapp import build_whatsapp_frame; build_whatsapp_frame(body, self)  # R16 storage + R49 B WhatsApp frame, packed after sync
+        attach_sync_button(sync, self); attach_storage_section(body, self); from src.ui.settings_sensor_ui import attach_sensor_section; attach_sensor_section(body, self); from src.ui.settings_whatsapp import build_whatsapp_frame; build_whatsapp_frame(body, self); from src.ui.settings_import_ui import attach_import_section; attach_import_section(body, self); from src.ui.settings_data_location_ui import attach_data_location_section; attach_data_location_section(body, self)  # storage + sensor + B WhatsApp + import + data location
         rounded_button(sync, text=t("settings.guide_btn", self.lang), bg="#5E5CE6", fg="white", relief="flat",
                   command=lambda: open_linking_guide(self)).pack(anchor="w", pady=4)
-        # Templates (round 31): the doctor CHOOSES the template language
+        # Templates: the doctor CHOOSES the template language
         # (app | العربية | English), persisted as template_lang
         # (app|ar|en); pickers read it at open time, no restart needed.
         self._tf_wrap = RoundedFrame(body, bg=th["panel"], border=th["border"], title=t("tpl_settings_frame", self.lang), title_fg=th["text"]); self._tf_wrap.pack(fill="x", padx=10, pady=8); tf = self._tf_wrap.inner
@@ -99,34 +96,31 @@ class SettingsTab(tk.Frame):
         rounded_button(brow1, text=t("settings.restore", self.lang), bg=th["muted"], fg="white", relief="flat", command=self.do_restore).pack(side="left", padx=4)
         rounded_button(brow2, text=t("settings.print_pdf", self.lang), bg="#5E5CE6", fg="white", relief="flat", command=lambda: app.print_pdf()).pack(side="left", padx=(0, 4))
         rounded_button(brow2, text=t("settings.bilingual_pdf", self.lang), bg=th["accent"], fg="white", relief="flat", command=lambda: app.print_pdf(bilingual=True)).pack(side="left", padx=4)
-        # Username rule (owner): a username cannot be changed except by
-        # the admin. Built by refresh_role_sections() (rebuilt after
+        # A (user): backup advice -- flash drive / not disk C.
+        tk.Label(frm, text=t("settings.backup_advice", self.lang), bg=th["panel"], fg="#D97706", font=("Segoe UI", 9, "bold"), wraplength=760, justify="left").pack(anchor="w", padx=10, pady=(0, 8))
+        # Username rule (user): a username cannot be changed except by
+        # the admin. Built by refresh_role_sections (rebuilt after
         # login; at startup the role is still the default "doctor").
         self._rn_wrap = RoundedFrame(body, bg=th["panel"], border=th["border"], title=t("settings.rename_frame", self.lang), title_fg=th["text"])
         self._rn_wrap.pack(fill="x", padx=10, pady=8)
-        self.rn = self._rn_wrap.inner  # rebuild in refresh_role_sections() destroys only .inner children, the rounded shell survives
+        self.rn = self._rn_wrap.inner  # rebuild in refresh_role_sections destroys only.inner children, the rounded shell survives
         self.rn_old = self.rn_new = self.rn_pw = None
         self.refresh_role_sections()
         # Change Password (self only - policy: nobody changes another user's
         # password except the admin, and only via the server API).
-        # Round 59: both frames (login + finance password) live in
+        # both frames (login + finance password) live in
         # settings_account.build_password_frames.
         build_password_frames(self, body, th)
         # About lives in its own tab now (Item 13) - one short line here.
         tk.Label(body, text=t("settings.about_line", self.lang),
                  bg=th["bg"], fg=th["muted"], wraplength=800, justify="left").pack(fill="x", padx=10, pady=8)
     def refresh_role_sections(self):
-        """Rebuild the Rename User section + toggle the admin sections
-        for the CURRENT user (round 21 item 10: gated by the
-        settings.manage permission, not the raw role; the gating
-        helpers live in settings_sections.py). Called at build time
-        and after every login (App._on_login): the tab is built
-        before login, when the role is still the default "doctor".
-        Without the permission the admin sections are hidden and
-        the rename refs are cleared to None; a settings.manage
-        delegate who is not admin sees the note only -- renaming
-        itself stays root-only (owner's username rule, enforced
-        again in the model)."""
+        """Rebuild Rename User + toggle admin sections for the CURRENT
+        user (settings.manage permission, helpers in
+        settings_sections.py). Called at build and after every login.
+        Without permission admin sections hide, rename refs = None;
+        a non-admin delegate sees the note only -- renaming stays
+        root-only (user's username rule, enforced in the model)."""
         can = _sections.can_settings_admin()
         _sections.toggle_admin_sections(self, can)
         for w in self.rn.winfo_children():
@@ -162,25 +156,34 @@ class SettingsTab(tk.Frame):
     def apply_prefs(self):
         set_theme_mode(self.theme_var.get())
         _code = code_for(self.cur_var.get())
-        # R21 item 10: the default currency is a settings-admin
+        # the default currency is a settings-admin
         # choice; the theme (personal) always applies.
         if _sections.can_settings_admin():
             set_default_currency(_code)
         messagebox.showinfo(t("settings.saved_title", self.lang), t("settings.theme_saved", self.lang).format(theme=self.theme_var.get(), code=_code, label=LABELS.get(_code)))
         if hasattr(self.app, "_rebuild"):
             self.app._rebuild()
+    def _backup_start_dir(self):
+        # A: open where the user saved last time (backup_dir
+        # setting, local only -- settings never sync); first time, or
+        # if that folder is gone (flash drive removed), the default
+        # BACKUPS folder.
+        saved = get_setting("backup_dir", "") or ""
+        return saved if saved and os.path.isdir(saved) else str(BACKUPS)
     def do_backup(self):
-        dest = filedialog.asksaveasfilename(initialdir=str(BACKUPS), defaultextension=".bak",
+        dest = filedialog.asksaveasfilename(initialdir=self._backup_start_dir(), defaultextension=".bak",
+            initialfile=default_backup_name(),
             filetypes=[(t("settings.ft_backup", self.lang), "*.bak"), (t("settings.ft_db", self.lang), "*.db")])
         if not dest:
             return
         try:
-            out = export_backup(dest); messagebox.showinfo(t("settings.backup_title", self.lang), t("settings.backup_created", self.lang).format(path=out))
+            info = export_backup_info(dest); set_setting("backup_dir", os.path.dirname(os.path.abspath(dest)))
+            messagebox.showinfo(t("settings.backup_title", self.lang), t("settings.backup_created", self.lang).format(path=info["path"], images=info["images"]))
         except Exception as e:
             messagebox.showerror(t("settings.err_title", self.lang), str(e))
     def do_restore(self):
         def go(_u):
-            f = filedialog.askopenfilename(initialdir=str(BACKUPS),
+            f = filedialog.askopenfilename(initialdir=self._backup_start_dir(),
                 filetypes=[(t("settings.ft_backup_short", self.lang), "*.bak *.db"), (t("settings.ft_dump", self.lang), "*.sql"), (t("settings.ft_all", self.lang), "*.*")])
             if not f:
                 return

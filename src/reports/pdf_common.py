@@ -1,13 +1,13 @@
-"""Round 16 worker C: shared patient-report helpers.
+"""worker C: shared patient-report helpers.
 
-- reports_dir(): honour the `reports_dir` setting ("" = the default
+- reports_dir: honour the `reports_dir` setting ("" = the default
   reports folder); `clinic_name` setting ("" = no clinic name set;
   the legacy seeded value "ANADOCTORFADY" also counts as unset).
-- report_header() / footer_block() (round 21): the header is the
+- report_header / footer_block: the header is the
   clinic name ONLY, large, when set -- otherwise the report's own
-  title. The app name (APP_LINE) appears ONLY in footer_block(),
+  title. The app name (APP_LINE) appears ONLY in footer_block,
   at the very bottom in 7pt, so it never competes with the clinic.
-- _av(): Latin stored values inside Arabic-font paragraphs.
+- _av: Latin stored values inside Arabic-font paragraphs.
 PDF inspection (page count / text) lives in report_files.py; the
 plain-text rendering in report_text.py. <200 lines.
 """
@@ -21,8 +21,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, Spacer, Table, TableStyle, HRFlowable
 from src.config.settings import REPORTS, APP_NAME
 from src.config.strings_r16_print import PDF_LABELS
-from src.reports.centre_logo import logo_header_flowables
-from src.reports.centre_contact import centre_contact_flowables
+from src.reports import print_header as _ph  # position/size/doctor
 from src.reports.pdf_styles import IOS, FONT_EN, FONT_EN_B, FONT_AR, FONT_AR_B
 from src.utils.arabic import ar, has_arabic
 
@@ -63,7 +62,7 @@ def clinic_name():
 
 
 def top_strip():
-    """8pt banner text for the printed documents (R45): the
+    """8pt banner text for the printed documents: the
     `centre_phone` segment appears only when the centre set one —
     no dangling separator when it is empty."""
     p = str(_get_setting("centre_phone", "") or "").strip()
@@ -91,7 +90,7 @@ def _av(value):
 
 
 def name_value(value):
-    """Patient-name value for a PDF paragraph (round 25): the word
+    """Patient-name value for a PDF paragraph: the word
     order follows the NAME's script, not the document language --
     a name holding any Arabic-script character (U+0600-U+06FF) is
     reshaped / bidi-displayed (_av) in EN and AR documents alike,
@@ -104,7 +103,7 @@ def name_value(value):
 
 
 def name_style(styles_map, value):
-    """Paragraph style matching the NAME's own script (round 25):
+    """Paragraph style matching the NAME's own script:
     an Arabic name needs the Arabic font in EVERY document
     language (Helvetica has no Arabic glyphs -- the name printed
     as boxes); a Latin name the Latin font (NotoAr drops Latin)."""
@@ -113,7 +112,7 @@ def name_style(styles_map, value):
 
 
 def report_header(st, language, bilingual=False):
-    """Header flowables (round 21). The clinic name ONLY, large
+    """Header flowables. The clinic name ONLY, large
     (18pt) and centred, when set; otherwise the report's own title
     line -- never the app name, which lives only in the footer.
     Bilingual keeps two-language content under the same rule.
@@ -122,52 +121,51 @@ def report_header(st, language, bilingual=False):
     Arabic renders disconnected; a Latin clinic name in an AR report
     still needs the Latin bold font (NotoAr drops Latin, cf. _av)."""
     clinic = clinic_name()
-    _logo = logo_header_flowables()  # R30: centred logo above the name; [] when unset
     if clinic and has_arabic(clinic):
         _ct, _cf = ar(clinic), FONT_AR_B
     else:
         _ct, _cf = clinic, FONT_EN_B
-    # Round 23: centering is EXPLICIT here (not only inherited from
-    # title_en) -- the clinic/doctor name is centred on the page.
+    # alignment follows the chosen header position (default
+    # centre, the behaviour); doctor name sits under the name.
     clinic_st = ParagraphStyle("ClinicName", parent=st["title_en"],
-                               fontName=_cf, alignment=TA_CENTER,
+                               fontName=_cf, alignment=_ph.line_align("clinic"),
                                fontSize=18, textColor=HexColor("#1C1C1E"))
     hr = HRFlowable(width="100%", thickness=1.2,
                     color=IOS["primary"], spaceAfter=6)
-    contact = centre_contact_flowables(st)  # R52: [] when unset
     if bilingual:
         if clinic:
-            return _logo + [_p(f"<b>{_ct}</b>", clinic_st)] + contact + [hr]
-        return _logo + [Table([[_p(f"<b>{REPORT_TITLE['en']}</b>", st["title_en"]),
-                        _p(ar(REPORT_TITLE["ar"]), st["title_ar"])]],
-                       colWidths=[90 * mm, 90 * mm])] + contact + [hr]
+            return _ph.header_flowables(st, _p(f"<b>{_ct}</b>", clinic_st)) + [hr]
+        return _ph.header_flowables(st, Table(
+            [[_p(f"<b>{REPORT_TITLE['en']}</b>", st["title_en"]),
+              _p(ar(REPORT_TITLE["ar"]), st["title_ar"])]],
+            colWidths=[90 * mm, 90 * mm])) + [hr]
     if clinic:
-        return _logo + [_p(f"<b>{_ct}</b>", clinic_st)] + contact + [hr]
+        return _ph.header_flowables(st, _p(f"<b>{_ct}</b>", clinic_st)) + [hr]
     if language == "ar":
         title_st = ParagraphStyle("ReportTitleAr", parent=st["title_ar"],
                                   fontName=FONT_AR_B, fontSize=18,
-                                  alignment=TA_CENTER,
+                                  alignment=_ph.line_align("clinic"),
                                   textColor=HexColor("#1C1C1E"))
-        return _logo + [_p(ar(REPORT_TITLE["ar"]), title_st)] + contact + [hr]
+        return _ph.header_flowables(st, _p(ar(REPORT_TITLE["ar"]), title_st)) + [hr]
     title_st = ParagraphStyle("ReportTitle", parent=st["title_en"],
                               fontName=FONT_EN_B, fontSize=18,
-                              alignment=TA_CENTER,
+                              alignment=_ph.line_align("clinic"),
                               textColor=HexColor("#1C1C1E"))
-    return _logo + [_p(f"<b>{REPORT_TITLE['en']}</b>", title_st)] + contact + [hr]
+    return _ph.header_flowables(st, _p(f"<b>{REPORT_TITLE['en']}</b>", title_st)) + [hr]
 
 
 def footer_block(st, language, bilingual=False, user_name="fady"):
     """Report line + signature, in the report language only (both
     languages when bilingual), then the app name (APP_LINE) as the
-    very last line in 7pt in the corner (round 21). Round 23 (owner
-    decision 2026-11-17, PRINT ONLY): NO free/charity (sadaqah)
+    very last line in 7pt in the corner. (user
+    decision, PRINT ONLY): NO free/charity (sadaqah)
     sentence is printed any more. Dark text only, so the page stays
-    clear in B&W. Round 31: the spacer before the app line is 12mm
+    clear in B&W. the spacer before the app line is 12mm
     (measured signature->app-line glyph gap >= 10mm), and the corner
     follows the reading direction -- bottom-right for EN, bottom-left
     for AR (bilingual keeps right)."""
     L = _labels(language)
-    # BUG FIX (round 16): st["small"] is Helvetica, which has no Arabic
+    # BUG FIX: st["small"] is Helvetica, which has no Arabic
     # glyphs — the Arabic footer / report line used to print as tofu
     # boxes (pdftotext showed ■). Arabic lines use the Arabic font.
     small_ar = ParagraphStyle("SmallAr", parent=st["small"], fontName=FONT_AR)
@@ -188,7 +186,7 @@ def footer_block(st, language, bilingual=False, user_name="fady"):
         out.append(_p(L["doctor_signature"],
                       small_ar if language == "ar" else st["small"]))
     out.append(Spacer(1, 12 * mm))
-    # Round 21: the app name lives ONLY here -- very bottom, 7pt,
+    # the app name lives ONLY here -- very bottom, 7pt,
     # corner-aligned, subordinate to everything above. Pure Latin,
     # so always the Latin font (NotoAr has no Latin glyphs).
     app_st = ParagraphStyle("AppFooter", parent=st["small"],

@@ -1,7 +1,7 @@
-"""Round 43: PER-PLACE template language.
+"""PER-PLACE template language.
 
-Round 31 made the template language ONE global setting
-(template_lang: app|ar|en). The owner now wants the choice in
+made the template language ONE global setting
+(template_lang: app|ar|en). the user now wants the choice in
 EVERY place templates are offered, independently per place: each
 clinical field (complaint / symptom / diagnosis / procedure /
 service / note), the patient-form disease + allergy pickers,

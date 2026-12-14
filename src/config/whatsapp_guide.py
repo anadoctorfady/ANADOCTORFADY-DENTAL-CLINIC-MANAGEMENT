@@ -1,4 +1,4 @@
-"""Round 49 section B: WhatsApp Cloud API setup guide, as DATA.
+"""section B: WhatsApp Cloud API setup guide, as DATA.
 
 STEPS: list of (title_en, title_ar, body_en, body_ar). Meta UI
 labels stay in English verbatim in both languages (that is how

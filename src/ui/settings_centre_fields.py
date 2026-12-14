@@ -1,8 +1,8 @@
-"""Round 52 (Sections D + E): the centre-identity fields of the
+"""(Sections D + E): the centre-identity fields of the
 Settings storage section -- clinic name, centre MOBILE (the
 centre_phone key, relabelled, never renamed), centre landline,
 centre address, default nationality, and the regional Arabic
-month-names choice. Round 54, Section F adds a SECOND mobile
+month-names choice. Section F adds a SECOND mobile
 (centre_mobile2) directly under the first mobile. Split out of
 settings_storage_ui.py to keep every file <= 200 lines; vars
 live on `tab` exactly as before, so save/tests/pickers share them.
@@ -25,7 +25,7 @@ MONTH_KEYS = ("levant", "egypt_gulf", "maghreb")
 
 
 def _s(key, lang):
-    """t() when merged, else this round's own EN/AR dicts."""
+    """t when merged, else this round's own EN/AR dicts."""
     v = t(key, lang)
     if v != key:
         return v

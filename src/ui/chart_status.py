@@ -1,4 +1,4 @@
-"""Round 16 item 10: chart <-> clinical-tables wiring.
+"""chart <-> clinical-tables wiring.
 
 Procedures are stored per tooth in the procedures (and diagnoses)
 tables: tooth_number holds the comma-joined teeth selected when the
@@ -7,18 +7,18 @@ written anywhere in the app, so it is NOT a source here.
 
 - treated_teeth(fid): every tooth with a recorded procedure or
   diagnosis for this patient (for the chart status markers).
-- Round 23 item 3: tooth_history / treated_details (delegated to
+- tooth_history / treated_details (delegated to
   chart_tooltip) carry the procedure TEXT behind each mark, and
   refresh_chart_status pushes those details into the chart too,
   so its hover tooltip + history popup work. It runs from
-  clinical.load(), which Save visit reaches via
-  app.refresh_clinical() -- so marks, tooltips and popups refresh
+  clinical.load, which Save visit reaches via
+  app.refresh_clinical -- so marks, tooltips and popups refresh
   after every save and on every patient switch.
 - refresh_chart_status(tab): push that set into the chart.
 - insert_selected_teeth(tab, teeth): selecting teeth auto-inserts
   their numbers into ALL FOUR clinical fields (complaint, symptoms,
   diagnosis, procedures), each number at most once per field
-  (round 17 item 6; round 16 had procedures only). Round 58: the
+  (item 6; had procedures only). the
   numbers form the line's HEAD (entry_line.insert_teeth), so the
   template picks follow on the same line.
 """
@@ -54,7 +54,7 @@ def treated_teeth(patient_file):
 
 def refresh_chart_status(tab):
     """Mark the chart's treated teeth for the current patient,
-    WITH their procedure details (round 23: tooltip + popup text
+    WITH their procedure details (tooltip + popup text
     and the count badge). A patient with no procedures pushes an
     empty detail map, so no stale text survives a switch."""
     chart = getattr(tab, "chart", None)
@@ -68,7 +68,7 @@ def refresh_chart_status(tab):
         chart.set_treated(treated_teeth(fid))
 
 
-# --- Round 23: chart tooltip / popup glue (called by dental_chart) ---
+# --- chart tooltip / popup glue (called by dental_chart) ---
 
 def bind_treated_cell(chart, widgets, tooth):
     """Hover tooltip + double-click history popup on a treated
@@ -114,7 +114,7 @@ FIELD_ATTRS = ("txt_complaint", "txt_sym", "txt_diagnosis", "txt_procedure")
 
 def _insert_into(widget, teeth):
     """Add newly selected tooth numbers to the field's line HEAD
-    (round 58, entry_line.insert_teeth), keeping typed text."""
+    (entry_line.insert_teeth), keeping typed text."""
     cur = widget.get("1.0", tk.END).strip()
     new = insert_teeth(cur, teeth)
     if new != cur:
@@ -137,7 +137,7 @@ def insert_selected_teeth(tab, teeth):
 
 def _scrub_field(widget, drop):
     """Remove auto-inserted tooth numbers (the `drop` set) from one
-    field: round 58, entry_line.scrub_teeth -- from the line head
+    field: entry_line.scrub_teeth -- from the line head
     and from any legacy pure-number comma segment, so typed text
     -- even text containing a number inside a sentence -- is never
     touched."""
@@ -152,10 +152,10 @@ def _scrub_field(widget, drop):
 
 
 def remove_teeth_from_fields(tab, teeth):
-    """Round 43: jaw-button toggle-off scrub -- remove `teeth`'
+    """jaw-button toggle-off scrub -- remove `teeth`'
     numbers from ALL FOUR clinical fields (the exact fields
     insert_selected_teeth appends to). Scoped to the jaw buttons:
-    single-tooth deselection still never deletes (round 16 rule)."""
+    single-tooth deselection still never deletes (rule)."""
     drop = {str(n) for n in teeth}
     if not drop:
         return

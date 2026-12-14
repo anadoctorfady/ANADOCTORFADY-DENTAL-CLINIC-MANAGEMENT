@@ -3,8 +3,8 @@ import json
 from pathlib import Path
 _DATA = Path(__file__).resolve().parent.parent / "data" / "interactions.json"
 _CACHE = None
-_MEMO = {}  # R64: (kind, ...) -> _matches results; cleared with the drug caches
-_CLASS_IX = None  # R64: norm(class|category) -> [generic_en], one pass (see _class_members)
+_MEMO = {}  # (kind,...) -> _matches results; cleared with the drug caches
+_CLASS_IX = None  # norm(class|category) -> [generic_en], one pass (see _class_members)
 # Class tokens used in interactions.json (drug_b may be a class); legacy members.
 CLASSES = {
     "NSAID": ["Ibuprofen", "Diclofenac", "Diclofenac Potassium", "Diclofenac Sodium", "Naproxen", "Mefenamic Acid", "Ketorolac", "Celecoxib", "Aspirin", "Ketoprofen", "Meloxicam", "Piroxicam", "Indomethacin", "Etoricoxib", "Aceclofenac", "Dexketoprofen"],
@@ -23,7 +23,7 @@ def _entry(name):
     g = _getter()
     return g(name) if g else None
 def _med_class(name):
-    """Class(es) via medications.json. R49: a combo unions [class, category] of itself AND every component PLUS its component_classes tokens."""
+    """Class(es) via medications.json. a combo unions [class, category] of itself AND every component PLUS its component_classes tokens."""
     m = _entry(name)
     if not m:
         return []
@@ -45,9 +45,9 @@ def _load():
     if _CACHE is None: _CACHE = json.loads(_DATA.read_text(encoding="utf-8"))
     return _CACHE
 def _norm(s): return (s or "").strip().lower()
-_LEGACY_NORM = {c: {_norm(x) for x in mem} for c, mem in CLASSES.items()}  # R64: normed legacy members, built once (CLASSES is static)
+_LEGACY_NORM = {c: {_norm(x) for x in mem} for c, mem in CLASSES.items()}  # normed legacy members, built once (CLASSES is static)
 def _class_members():
-    """norm(class|category) -> [generic_en] in file order (R64: one
+    """norm(class|category) -> [generic_en] in file order (one
     pass over the drug list; dropped with the drug caches)."""
     global _CLASS_IX
     if _CLASS_IX is None:
@@ -63,14 +63,14 @@ def _class_members():
 def _expand(name):
     """A class token expands to all its member generics; a generic
     expands to itself + its class(es) so class-level pairs match it.
-    R64: membership from the one-pass _class_members() index -- the
+    membership from the one-pass _class_members index -- the
     old version scanned all 781 drugs on EVERY _matches call."""
     if name in CLASSES:
         return CLASSES[name]
     members = _class_members().get(_norm(name))
     return members + [name] if members else [name]
 def _matches(entry_side, drug):
-    """R64: memoized per (side, drug) -- the pair repeats across the
+    """memoized per (side, drug) -- the pair repeats across the
     174 entries x every other drug of one check, and across checks."""
     key = ("m", _norm(entry_side), _norm(drug))
     if key in _MEMO:
@@ -79,7 +79,7 @@ def _matches(entry_side, drug):
         out = True
     elif _norm(drug) in [_norm(x) for x in _expand(entry_side)]:
         out = True
-    # R61: a named side also matches a combo containing that ingredient
+    # a named side also matches a combo containing that ingredient
     # (e.g. "Bupropion + Naltrexone" matches side "Bupropion").
     elif _norm(entry_side) in _comp_map(drug):
         out = True
@@ -88,7 +88,7 @@ def _matches(entry_side, drug):
         out = _norm(entry_side) in [_norm(c) for c in _classes_of(drug)]
     _MEMO[key] = out
     return out
-# --- Round 29: allergy matching (relation-based; see _allergy_relation).
+# --- allergy matching (relation-based; see _allergy_relation).
 _ALLERGEN_CLASS_KEYS = (
     (("penicillin", "بنسلين"), "penicillin"), (("cephalosporin", "سيفالوسبورين", "سفالوسبورين"), "cephalosporin"),
     (("nsaid", "nonsteroidal", "non-steroidal", "مضادات الالتهاب"), "nsaid"), (("tetracycline", "تتراسيكلين"), "tetracycline"),
@@ -98,12 +98,12 @@ _ALLERGEN_CLASS_KEYS = (
 )
 _TRACKED_CLASSES = {tok for _keys, tok in _ALLERGEN_CLASS_KEYS}
 _CLASS_CACHE = None
-def invalidate_drug_caches(): global _CLASS_CACHE, _NAMED_CACHE, _CLASS_IX; _CLASS_CACHE = _NAMED_CACHE = _CLASS_IX = None; _MEMO.clear()  # R30: medications._load() calls this whenever its merged list rebuilds (user drug added/removed mid-session), so allergy class/named matching never works from a stale snapshot; R64: the _matches memo + class index go with them
+def invalidate_drug_caches(): global _CLASS_CACHE, _NAMED_CACHE, _CLASS_IX; _CLASS_CACHE = _NAMED_CACHE = _CLASS_IX = None; _MEMO.clear()  # medications._load calls this whenever its merged list rebuilds (user drug added/removed mid-session), so allergy class/named matching never works from a stale snapshot; the _matches memo + class index go with them
 def _drug_class_tokens(name):
-    """Class tokens for allergy matching: medications.json `class` plus legacy CLASSES (`category` excluded). R49: combos union over components + component_classes."""
+    """Class tokens for allergy matching: medications.json `class` plus legacy CLASSES (`category` excluded). combos union over components + component_classes."""
     global _CLASS_CACHE
     if _CLASS_CACHE is None:
-        cache = {}  # build locally: list_medications() may re-entrantly invalidate (R30)
+        cache = {}  # build locally: list_medications may re-entrantly invalidate
         try:
             from src.utils.medications import list_medications
             meds = list_medications()
@@ -125,7 +125,7 @@ def _named_classes(a):
     """Tracked class tokens of drugs NAMED in the allergy text (generic/brand, EN/AR); untracked classes never alert on their own."""
     global _NAMED_CACHE
     if _NAMED_CACHE is None:
-        named = []  # build locally: list_medications() may re-entrantly invalidate (R30)
+        named = []  # build locally: list_medications may re-entrantly invalidate
         try:
             from src.utils.medications import list_medications
             for m in list_medications():
@@ -149,12 +149,12 @@ def _allergy_relation(a, new_drug):
         return True
     return (len(drug) >= 4 and drug in a) or (len(a) >= 4 and a in drug)
 def _comp_map(name):
-    """norm -> display map of the drug itself + its components (R49)."""
+    """norm -> display map of the drug itself + its components."""
     out = {_norm(name): name}
     out.update({_norm(c): c for c in (_entry(name) or {}).get("components") or []})
     return out
 def check_interactions(new_drug, patient_meds=None, allergies=None, prescribed=None):
-    """Alerts {severity, message_en, message_ar, drug_a, drug_b}: new drug vs patient meds + prescribed, plus allergy alerts only for a genuine relation (round-29; see _allergy_relation). R49 adds a duplicate-ingredient check over component sets."""
+    """Alerts {severity, message_en, message_ar, drug_a, drug_b}: new drug vs patient meds + prescribed, plus allergy alerts only for a genuine relation (round-29; see _allergy_relation). adds a duplicate-ingredient check over component sets."""
     alerts, seen = [], set()
     others = list(patient_meds or []) + list(prescribed or [])
     for other in others:

@@ -1,4 +1,4 @@
-"""Round 30 (Worker C): pharmacological CLASS token helpers for
+"""(Worker C): pharmacological CLASS token helpers for
 user-added drugs.
 
 The token source is the medications data itself: the distinct
@@ -51,7 +51,7 @@ def ordered_class_tokens(category=None):
 def is_user_drug(generic):
     """True when `generic` names a drug from the user-medications
     store (medications.py has no source/origin field -- presence
-    in list_user_medications() IS the distinction)."""
+    in list_user_medications IS the distinction)."""
     g = str(generic or "").strip().lower()
     if not g:
         return False

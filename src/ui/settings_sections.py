@@ -1,16 +1,16 @@
-"""Settings section gating (round 21 item 10).
+"""Settings section gating (item 10).
 
 Lives here, not settings_ui.py, because that file is at the
 200-line limit (same pattern as settings_account.py).
 
-The split the owner asked for: the ADMIN sections of Settings --
+The split the the ADMIN sections of Settings --
 sync/server, storage (clinic name + folders), backup/restore,
 the default-currency choice, and the rename-user frame -- require
 the `settings.manage` permission (the admin has it by default;
 the admin can GRANT it to a non-admin from the Users tab's
 permission tree; grants are local-only, as before). The PERSONAL
 sections -- theme, language (top bar), and Change Password (own
-password only, the owner's standing rule) -- are never gated.
+password only, the user's standing rule) -- are never gated.
 """
 from src.models.permissions import has_perm
 from src.utils.auth import get_current_role, get_current_user
@@ -25,12 +25,24 @@ def can_settings_admin():
 def toggle_admin_sections(tab, can):
     """Show/hide the settings-admin sections on the Settings tab,
     keeping pack order (each section re-packs right after its
-    predecessor). "Packed" is tested via winfo_manager() -- the
-    tab may be unmapped inside the notebook, so winfo_ismapped()
+    predecessor). "Packed" is tested via winfo_manager -- the
+    tab may be unmapped inside the notebook, so winfo_ismapped
     would give the wrong answer."""
     secs = [(tab._sync_wrap, tab._frm_wrap),
             (getattr(tab, "storage_wrap", None), tab._sync_wrap),
+            (getattr(tab, "_data_location_wrap", None),
+             getattr(tab, "storage_wrap", None) or tab._sync_wrap),
             (tab._rn_wrap, tab._tf_wrap)]
+    # import section is ADMIN-role only (stricter than
+    # settings.manage): shown only when the role is admin.
+    imp = getattr(tab, "_import_wrap", None)
+    if imp is not None:
+        if get_current_role() == "admin":
+            if imp.winfo_manager() != "pack":
+                imp.pack(fill="x", padx=10, pady=8,
+                         before=tab._tf_wrap)
+        elif imp.winfo_manager() == "pack":
+            imp.pack_forget()
     for w, anchor in secs:
         if w is None:
             continue

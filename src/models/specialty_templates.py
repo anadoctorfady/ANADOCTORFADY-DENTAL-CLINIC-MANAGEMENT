@@ -1,7 +1,7 @@
 """Specialty templates: seeds (is_custom=0, specialties.json) merged with
 custom rows (is_custom=1). Seeds are NEVER edited in place: edits/deletes
 live as OVERRIDES in user_templates.json. Templates follow the doctor's
-template_lang choice (R31: app|ar|en, default app). Round 21: hiding
+template_lang choice. hiding
 REMOVED - a deleted seed is a tombstone override, shown nowhere."""
 import json, re, sqlite3
 from pathlib import Path
@@ -25,7 +25,7 @@ def ensure_tables(conn):
                 for ph in items:
                     c.execute("INSERT OR IGNORE INTO specialty_templates(specialty,category,text_en,text_ar,is_custom) VALUES(?,?,?,?,0)", (sp["id"], cat, ph.get("en", ""), ph.get("ar", "")))
     conn.commit()
-    try:  # R49-E: strip tooth numbers from stored built-in seeds + override keys
+    try:  # strip tooth numbers from stored built-in seeds + override keys
         from src.models.template_cleanup import cleanup_specialty, cleanup_overrides; cleanup_specialty(conn); cleanup_overrides()
         from src.models.template_r58 import apply_specialty_edits, apply_override_edits; apply_specialty_edits(conn); apply_override_edits()
         from src.models.template_r59 import apply_specialty_edits as _r59s, apply_override_edits as _r59o; _r59s(conn); _r59o()
@@ -110,7 +110,7 @@ def _save_overrides(overrides):
     USER_TEMPLATES_FILE.parent.mkdir(parents=True, exist_ok=True); USER_TEMPLATES_FILE.write_text(json.dumps({"overrides": overrides}, ensure_ascii=False, indent=1), encoding="utf-8")
 def find_override(category, en, ar):
     return next((o for o in load_user_overrides() if (o.get("category"), o.get("en"), o.get("ar")) == (category, en, ar)), None)
-def _is_deleted(ov):  # Round 21 `deleted` and legacy `hidden` both tombstone.
+def _is_deleted(ov):  # `deleted` and legacy `hidden` both tombstone.
     return bool(ov and (ov.get("deleted") or ov.get("hidden")))
 def set_seed_override(category, en, ar, new_en=None, new_ar=None, hidden=None, deleted=None):
     """Upsert a seed override: new_en/new_ar replace that side only (None
@@ -130,7 +130,7 @@ def set_seed_override(category, en, ar, new_en=None, new_ar=None, hidden=None, d
     ovs.append(rec)
     _save_overrides(ovs)
     return rec
-def delete_seed(category, en, ar):  # Round 21: tombstone a built-in seed.
+def delete_seed(category, en, ar):  # tombstone a built-in seed.
     return set_seed_override(category, en, ar, deleted=True)
 def clear_seed_override(category, en, ar):
     """Drop the override: the seed shows its original text again."""
@@ -139,13 +139,13 @@ def clear_seed_override(category, en, ar):
     if len(kept) == len(ovs): return False
     _save_overrides(kept); return True
 def restore_builtin_templates(category):
-    """Round 21: clear ALL overrides (edits + tombstones) for one category,
+    """clear ALL overrides (edits + tombstones) for one category,
     restoring its built-ins to factory state. Returns the count cleared."""
     ovs = load_user_overrides()
     kept = [o for o in ovs if o.get("category") != category]
     if len(kept) == len(ovs): return 0
     _save_overrides(kept); return len(ovs) - len(kept)
-# Round 31 (item 5): persisted setting template_lang = "app"
+# persisted setting template_lang = "app"
 # (default, = round-17 behaviour) | "ar" | "en"; legacy "auto" = "app".
 def template_lang_mode():
     raw = (get_setting("template_lang", "app") or "app").strip().lower()
@@ -158,14 +158,14 @@ def effective_template_lang(app_lang=None):
     if mode in ("ar", "en"): return mode
     app = app_lang or get_setting("language", "en") or "en"
     return "ar" if app == "ar" else "en"
-def resolve_template_lang(app_lang=None):  # compat alias (R17 name)
+def resolve_template_lang(app_lang=None):  # compat alias
     return effective_template_lang(app_lang)
 def _one(en, ar, lang):
     from src.models.phrases import single_language_text, template_display_text
     side = ((en if lang == "en" else ar) or (ar if lang == "en" else en) or "").strip()
-    return template_display_text(single_language_text(side, lang) if " / " in side else side, lang)  # R18: caps after lang selection
+    return template_display_text(single_language_text(side, lang) if " / " in side else side, lang)  # caps after lang selection
 def seed_templates(category, lang="en", include_hidden=False):
-    """Seed pool after overrides (edits applied, tombstoned dropped). `include_hidden` legacy/ignored (R21)."""
+    """Seed pool after overrides (edits applied, tombstoned dropped). `include_hidden` legacy/ignored."""
     ovs = {(o.get("category"), o.get("en"), o.get("ar")): o for o in load_user_overrides()}
     out, seen = [], set()
     for sp in load_specialties():
@@ -179,7 +179,7 @@ def seed_templates(category, lang="en", include_hidden=False):
             out.append({"specialty": sp.get("id", ""), "category": category, "en": eff_en, "ar": eff_ar, "text": _one(eff_en, eff_ar, lang), "is_custom": False, "seed_en": en, "seed_ar": ar, "edited": bool(o and (o.get("new_en") or o.get("new_ar"))), "hidden": False, "deleted": False})
     return out
 def effective_pool(conn, category, lang=None, include_hidden=False):
-    """Seed pool (overrides applied) + custom DB rows, one language, deduped. `include_hidden` legacy/ignored (R21)."""
+    """Seed pool (overrides applied) + custom DB rows, one language, deduped. `include_hidden` legacy/ignored."""
     lang = lang or resolve_template_lang()
     out, seen = [], set()
     for r in seed_templates(category, lang):
@@ -190,7 +190,7 @@ def effective_pool(conn, category, lang=None, include_hidden=False):
     except Exception:
         rows = []
     for r in rows:
-        if not r.get("is_custom"): continue  # seeds already came from seed_templates()
+        if not r.get("is_custom"): continue  # seeds already came from seed_templates
         txt = _one(r.get("text_en") or "", r.get("text_ar") or "", lang)
         if txt and txt.lower() not in seen:
             seen.add(txt.lower())

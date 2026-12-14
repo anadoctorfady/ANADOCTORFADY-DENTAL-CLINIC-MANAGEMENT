@@ -1,4 +1,4 @@
-"""Round 49 section B: WhatsApp reminder settings + send log.
+"""section B: WhatsApp reminder settings + send log.
 
 Settings live in the normal settings table under wa_* keys via
 database.get_setting/set_setting. They are PER-DEVICE and must

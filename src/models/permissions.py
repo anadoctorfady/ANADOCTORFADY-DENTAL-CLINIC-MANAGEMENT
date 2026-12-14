@@ -1,5 +1,5 @@
 """Roles & permissions (Phase 4). Pure role functions, no DB access,
-plus the Round 12 (Job 10) extra-permission layer.
+plus the (Job 10) extra-permission layer.
 
 Roles: admin / doctor / nurse. Bilingual labels EN+AR.
 Patient files are shared: every role in the same center sees all

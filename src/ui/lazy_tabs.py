@@ -1,4 +1,4 @@
-"""Lazy notebook tabs (Round 51).
+"""Lazy notebook tabs.
 
 The shell used to construct every tab (Appointments, Finance,
 Settings, Users, About) before the login window could paint, and
@@ -6,8 +6,8 @@ again on every language/theme rebuild -- most of the startup and
 toggle cost. Now _main registers each with a placeholder frame in
 the notebook (same position, same title); the real tab is built
 on first use: attribute access on the App (App.__getattr__) or
-opening its notebook page (App._on_tab_changed). (Round 52
-removed the R51 after_idle completion chain: it rebuilt every
+opening its notebook page (App._on_tab_changed). (
+removed the after_idle completion chain: it rebuilt every
 tab inside each language/theme toggle's settle window.)
 Clinical stays eager: it is the default page and patient
 selection loads into it.
@@ -39,7 +39,7 @@ def build(app, name):
     ph.destroy()
     app.__dict__[name] = tab
     if was_selected:
-        # R52: forgetting the SELECTED placeholder makes Tk pick
+        # forgetting the SELECTED placeholder makes Tk pick
         # another page and post <<NotebookTabChanged>> for it --
         # left alone, that event cascade-built every remaining
         # placeholder and stranded the selection on the last one

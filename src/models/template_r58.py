@@ -1,4 +1,4 @@
-"""Round 58 section C: owner-ordered template text edits.
+"""section C: user-ordered template text edits.
 
 The seed texts were renamed/deleted in phrases_seed.json and
 specialties.json; this module migrates STORED rows the same way

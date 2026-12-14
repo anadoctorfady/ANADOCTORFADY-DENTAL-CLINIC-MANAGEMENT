@@ -1,4 +1,4 @@
-"""Statistics dashboard tab for the Finance tab (Round 49, Section G).
+"""Statistics dashboard tab for the Finance tab (Section G).
 
 ADMIN-ONLY, mirroring salaries_view.py: the tab is built like the
 other finance sub-views, but refresh refuses non-admins via
@@ -13,7 +13,7 @@ this view inherits that gate — verified in finance.py.
 Period: Combobox [This month, Last month, Custom] + From/To entries
 enabled only for Custom + Refresh. Charts are tk.Canvas drawings
 (finance_charts.py) in the vivid palette, theme-aware via
-finance_current(). Numbers use the finance format f"{v:,.2f}".
+finance_current. Numbers use the finance format f"{v:,.2f}".
 """
 import tkinter as tk
 from datetime import date, timedelta
@@ -60,7 +60,7 @@ def _on_period_change(tab):
 
 
 def _stats_resized(tab):
-    """R51: redraw the charts when a chart canvas changes WIDTH
+    """redraw the charts when a chart canvas changes WIDTH
     (window resize), coalesced via after(150). Height changes come
     from the draw itself (content-sized canvases) and are ignored,
     so this cannot loop."""
@@ -83,7 +83,7 @@ def build_stats_tab(nb, tab):
     th = finance_current()
     f = tk.Frame(nb, bg=th["panel"]); nb.add(f, text=t("stats.tab", _L(tab)))
     tab.stats_frame = f
-    # R51: the page scrolls (the Settings tab's pattern) -- with
+    # the page scrolls (the Settings tab's pattern) -- with
     # content-sized charts the sections no longer fit short windows.
     from tkinter import ttk
     from src.ui.wheel_scroll import bind_canvas_wheel

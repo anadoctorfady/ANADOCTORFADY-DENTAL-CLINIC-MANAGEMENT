@@ -1,9 +1,9 @@
-"""Patient PDF via the print preview (round 16; round 25).
+"""Patient PDF via the print preview (; ).
 
 Every Print PDF -- including the Settings "Bilingual PDF" button --
 goes through src.reports.print_preview: the preview builds the
 report into a temp folder and its own Print / Save PDF actions
-finish the job. Round 25: this module used to be the last direct
+finish the job. this module used to be the last direct
 path (build + save at once, then a "Saved:" dialog showing the
 FULL storage path); storage paths must never appear in the UI,
 so it now opens the preview like every other document. Kept out

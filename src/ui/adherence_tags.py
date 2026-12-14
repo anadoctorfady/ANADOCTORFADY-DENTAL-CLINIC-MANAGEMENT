@@ -1,4 +1,4 @@
-"""Patient-list adherence tags (Round 55, Section C).
+"""Patient-list adherence tags (Section C).
 
 Thin UI glue over src/models/adherence: configures the
 adh_green / adh_amber / adh_red Treeview tags (AFTER the debt

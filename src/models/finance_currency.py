@@ -1,4 +1,4 @@
-"""Per-currency finance (Round 19, Job R19-E): RAW totals per
+"""Per-currency finance (Job ): RAW totals per
 currency, NO conversion, so SYP and USD accounts never mix.
 
 Which tables carry a currency column (checked against the schema
@@ -16,13 +16,13 @@ currency column is ever added to one of those tables its values are
 picked up automatically.
 
 All-currencies behaviour is NOT reimplemented here: the Finance tab
-keeps calling flexible_totals() / doctor_income() exactly as before
+keeps calling flexible_totals / doctor_income exactly as before
 for the "All" selection. This module only serves ONE currency.
 """
 from src.models.database import get_connection, init_db
 from src.models.currency import default_currency
 from src.models.finance_totals import (conv_sql, converted_amounts,
-                                       group_raw_amounts, unconverted_totals)  # R23: shared conversion helpers live in finance_totals
+                                       group_raw_amounts, unconverted_totals)  # shared conversion helpers live in finance_totals
 
 # (table, amount column, date column) for the non-financials tables.
 _OTHER = (("expenses", "amount", "date"),
@@ -91,7 +91,7 @@ def totals_for_currency(currency, start=None, end=None, include_lab=True,
     Expenses / lab / salaries count only when `currency` is the
     base currency (they have no currency column), and only when the
     matching include flag is on -- same toggle semantics and same
-    result keys as finance_totals.flexible_totals()."""
+    result keys as finance_totals.flexible_totals."""
     init_db()
     base = default_currency()
     currency = _norm(currency, base)
@@ -131,7 +131,7 @@ def totals_for_currency(currency, start=None, end=None, include_lab=True,
 def doctor_income_currency(username, currency, start=None, end=None):
     """One doctor's OWN income in ONE currency, RAW (original
     paid_amount etc., no conversion). Same shape and same doctor
-    attribution rule as finance.doctor_income(): rows whose
+    attribution rule as finance.doctor_income: rows whose
     treating doctor is `username`; NULL-doctor rows are excluded."""
     init_db()
     base = default_currency()

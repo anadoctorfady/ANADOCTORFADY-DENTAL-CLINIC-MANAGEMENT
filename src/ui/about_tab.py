@@ -1,15 +1,15 @@
-"""Dedicated About tab (Item 13, 2026-11-08). <200 lines.
+"""Dedicated About tab (Item 13, ). <200 lines.
 
 A real tab in the main notebook (not a section inside Settings).
-Round 52, Section F: EVERY text on this tab follows the ACTIVE
-app language only -- never both languages together (owner's
+Section F: EVERY text on this tab follows the ACTIVE
+app language only -- never both languages together (user's
 request). The dedication exists per language in
 src/config/settings.py (ABOUT_EN / ABOUT_AR) and only the active
 one is shown; the subtitle, license block and contact line all go
 through the i18n strings. ANADOCTORFADY itself is the app name,
 not a language string, and stays as-is. The Telegram contact
 button and number come from settings.py (TELEGRAM / TG_URL).
-Round 42: a License section (title + name + one-line summary in
+a License section (title + name + one-line summary in
 the app language) with a button opening the full license text in
 a scrollable dialog -- the same text as the shipped LICENSE file
 and the installer agreement page (that legal document is
@@ -28,7 +28,7 @@ from src.ui.rounded_frame import RoundedFrame
 
 def show_license_text(parent, lang="en"):
     """Scrollable dialog with the full bilingual license text
-    (round 42). Returns the Toplevel. LICENSE_TEXT is identical to
+    . Returns the Toplevel. LICENSE_TEXT is identical to
     the shipped LICENSE file and installer/license_agreement.txt
     (pinned by tests/test_r42_license.py)."""
     th = current()
@@ -55,14 +55,18 @@ class AboutTab(tk.Frame):
         self.app = app
         self.lang = getattr(app, "lang", "en") or "en"
         from src.utils.logo import photo
-        self._logo_img = photo(self, 120)
+        self._logo_img = photo(self, 240)  # cropped artwork, max size
         if self._logo_img is not None:
             tk.Label(self, image=self._logo_img, bg=th["bg"]).pack(pady=(24, 4))
         tk.Label(self, text=CLINIC, bg=th["bg"], fg=th["accent"],
                  font=("Segoe UI", 16, "bold")).pack(pady=4)
         tk.Label(self, text=t("about.subtitle", self.lang),
                  bg=th["bg"], fg=th["text"], font=("Segoe UI", 11)).pack(pady=2)
-        # R52 Section F: ONE dedication label, in the active
+        # version (from APP_VERSION) + manual update check
+        # + GitHub star button (src/ui/about_update.py).
+        from src.ui.about_update import build_section
+        self.update_section = build_section(self, app, self.lang)
+        # Section F: ONE dedication label, in the active
         # language only (was: ABOUT_EN and ABOUT_AR stacked).
         _about = ABOUT_AR if self.lang == "ar" else ABOUT_EN
         tk.Label(self, text=_about, bg=th["bg"], fg=th["text"],

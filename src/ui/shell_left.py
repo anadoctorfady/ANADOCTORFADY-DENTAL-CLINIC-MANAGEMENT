@@ -1,4 +1,4 @@
-"""Shell far-left column builder (round 21 item 2; round 22).
+"""Shell far-left column builder (item 2; ).
 
 Builds the far-left column inside the shell's left frame, top to
 bottom: quick search, "+ New Patient", the Advanced Search
@@ -6,7 +6,7 @@ panel, the patient list, and `app.rx_host` -- the frame the
 clinical tab builds its Prescriptions section into (compose new
 + history + Print), so prescriptions live in this column too.
 
-Round 22 (owner redesign): the Patient info panel and the
+the Patient info panel and the
 clinical panels host are GONE from this column -- the patient
 personal info + Health lines + alert strips + Edit/Delete/Refer
 moved into the clinical tab's PINNED HEADER (patient_info.py),
@@ -70,17 +70,28 @@ def build_left_column(app, parent):
     # frame height is capped so the list shows ~10 rows and the
     # rest of the column stays reachable without excessive scroll.
     tf.configure(height=300); tf.pack_propagate(False)
-    app.tree = ttk.Treeview(tf.inner, columns=("file", "name", "mobile"),
+    app.tree = ttk.Treeview(tf.inner, columns=("file", "name", "mobile", "remain"),
                             show="headings", height=11, style="Paper.Treeview")
     app.tree.heading("file", text="#")
     app.tree.heading("name", text=t("shell.head_name", app.lang))
     app.tree.heading("mobile", text=t("shell.head_mobile", app.lang))
-    app.tree.column("file", width=35, anchor="center")
-    app.tree.column("name", width=215)
-    app.tree.column("mobile", width=100)
+    app.tree.heading("remain", text="")  # debtors view only (debtors_view.set_remain_column)
+    # G: name column widest + stretch (full name never
+    # clipped); #/mobile only as wide as their content.
+    app.tree.column("file", width=32, minwidth=32, stretch=False, anchor="center")
+    app.tree.column("name", width=230, minwidth=180, stretch=True)
+    app.tree.column("mobile", width=100, minwidth=92, stretch=False)
+    app.tree.column("remain", width=0, minwidth=0, stretch=False)
     app.tree.pack(side="left", fill="both", expand=True)
-    app.tree.bind("<<TreeviewSelect>>", lambda e: app._on_tree_select())  # R31: handler swallows select_patient()'s echo (see shell.py)
-    # Round 22: the Prescriptions section (compose + history +
+    app.tree.bind("<<TreeviewSelect>>", lambda e: app._on_tree_select())  # handler swallows select_patient's echo (see shell.py)
+    # (item A): the wheel over THIS tree scrolls the list
+    # itself. bind_inner_wheel binds the widget itself -- before the
+    # class delegate -- and returns "break", so the containing
+    # page never also scrolls. The dental chart keeps the
+    # page-scroll rule; this is NOT applied to it.
+    from src.ui.clinical_table_style import bind_inner_wheel
+    bind_inner_wheel(app.tree)
+    # the Prescriptions section (compose + history +
     # Print) is built by the Clinical tab into this host, directly
     # under the patient list; reachable by scrolling the column.
     host = tk.Frame(inner, bg=th["list_bg"]); host.pack(fill="x", padx=4)

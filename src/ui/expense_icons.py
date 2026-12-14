@@ -1,36 +1,36 @@
-"""Expense category icon picker (Round 24, Item 5).
+"""Expense category icon picker (Item 5).
 
 Replaces the Finance-tab expense CATEGORY dropdown with six
 selectable icon buttons (glyph + localized label, beside each other).
-The STORED value is unchanged: .get() always returns the exact
+The STORED value is unchanged:.get always returns the exact
 English literal the old RoundedCombobox saved ("Rent", "Electricity",
 "Materials", "Maintenance", "Salary", "Other"), so
-models.finance.add_expense() and every existing row keep working
+models.finance.add_expense and every existing row keep working
 byte-identically. Only the DISPLAYED label is localized, via the
 fin.exp_cat_* keys in strings_ops.py, read at build time (the whole
 UI rebuilds on a language toggle, so no live re-translation is
 needed).
 
 Contract (drop-in for the combobox cell in finance.py):
-    picker.get()        -> selected stored value (always exactly one)
-    picker.set(value)   -> select programmatically (unknown = ignored)
+    picker.get -> selected stored value (always exactly one)
+    picker.set(value) -> select programmatically (unknown = ignored)
 Default selection is "Materials", same as the old combobox.
 
-Colours come from finance_current() so both themes work:
-  selected   bg=sel_bg, fg=sel_fg, bold
+Colours come from finance_current so both themes work:
+  selected bg=sel_bg, fg=sel_fg, bold
              light #FFFFFF on #7A3F16 = 8.23:1, dark #241A12 on
-             vivid amber #F59E0B = 7.94:1 (R31: the dark accent
+             vivid amber #F59E0B = 7.94:1 (the dark accent
              #E07B39 caps at 5.73:1 with any fg, so the selected
              chip alone uses the brighter sel pair)
-  unselected bg=card,   fg=text
+  unselected bg=card, fg=text
              light #2C241D on #EFE7D8 = 12.41:1, dark #F5F0EB on
              #332C28 = 12.11:1
-R31 ROOT CAUSE of the owner's "selected chip unreadable" report:
-RoundedButton.configure() stored fg/font in _fg/_font but never
+ROOT CAUSE of the user's "selected chip unreadable" report:
+RoundedButton.configure stored fg/font in _fg/_font but never
 applied them to the widget (only the PIL background re-rendered),
 so the selected chip kept the UNSELECTED label colour -- rendered
 pixels measured #2C241D on #7A3F16 = 1.85:1 (light) and #F5F0EB
-on #E07B39 = 2.63:1 (dark). Fixed in rounded.py _sync(), which
+on #E07B39 = 2.63:1 (dark). Fixed in rounded.py _sync, which
 now re-applies fg/font/activeforeground on every configure.
 Buttons are RoundedButton (never plain tk.Button: the rounded-finance
 test pins that) and are plain click targets -- no focus bindings, so
@@ -68,7 +68,7 @@ class ExpenseIconPicker(tk.Frame):
         super().__init__(parent, bg=th["panel"])
         self._value = default if default in VALUES else DEFAULT
         self.buttons = {}  # stored value -> RoundedButton
-        self.labels = {}   # stored value -> localized label shown
+        self.labels = {}  # stored value -> localized label shown
         for i, (value, glyph, key) in enumerate(CATEGORIES):
             label = t(key, self.lang)
             self.labels[value] = label

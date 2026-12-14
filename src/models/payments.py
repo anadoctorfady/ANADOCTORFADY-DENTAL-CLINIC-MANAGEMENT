@@ -1,10 +1,10 @@
-"""Standalone payments + patient credit (Round 38, item 1).
+"""Standalone payments + patient credit.
 
 A standalone payment is a financials row with row_kind='payment',
 total_cost 0, paid_amount = the amount received, tooth_number ''
 and NO session link. It is how a patient pays toward an existing
 balance on a day with no session — and how a patient pays IN
-ADVANCE: round 24's session_money.validate capped every payment
+ADVANCE: 's session_money.validate capped every payment
 at the outstanding balance, so money offered beyond it (or with
 no balance at all) was REFUSED. A standalone payment is never
 capped: the excess is patient CREDIT.
@@ -52,7 +52,7 @@ def save_standalone_payment(fid, amount, visit_date, currency="SYP",
 
 
 def change_payment_date(fid, payment_id, new_date, role):
-    """Round 49 (Section F): move ONE standalone payment
+    """(Section F): move ONE standalone payment
     (row_kind='payment') to `new_date`. ADMIN ONLY — layered on
     top of every other rule (edit_rules.can_edit_date); the amount
     is never touched, so patient totals cannot change, only the

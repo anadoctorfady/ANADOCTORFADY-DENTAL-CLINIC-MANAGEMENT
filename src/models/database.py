@@ -2,7 +2,7 @@
 import sqlite3, hashlib, json, os, shutil
 from datetime import datetime
 from pathlib import Path
-from src.config.settings import DB, BACKUPS, REPORTS, XRAYS
+from src.config.settings import DB, BACKUPS, REPORTS
 def get_connection():
     conn = sqlite3.connect(str(DB), check_same_thread=False, timeout=30)
     conn.execute("PRAGMA journal_mode=WAL;")
@@ -11,7 +11,7 @@ def get_connection():
     conn.execute("PRAGMA foreign_keys=ON;")
     conn.row_factory = sqlite3.Row
     return conn
-# init_db memo (R31): full body runs ONCE per DB file identity (resolved path + settings-cache fingerprint: mtime_ns + size). Any write/replace/delete changes it, so the next call re-runs; a missing file always runs.
+# init_db memo: full body runs ONCE per DB file identity (resolved path + settings-cache fingerprint: mtime_ns + size). Any write/replace/delete changes it, so the next call re-runs; a missing file always runs.
 _INIT_KEY = None
 def _cur_key():
     fp = _settings_fp(); return None if fp is None else (os.path.realpath(str(DB)), fp)
@@ -106,7 +106,7 @@ def init_db():
     c.execute("UPDATE financials SET total_syp=COALESCE(total_syp,total_cost), paid_syp=COALESCE(paid_syp,paid_amount), remaining_syp=COALESCE(remaining_syp,remaining) WHERE total_syp IS NULL")
     _es(conn)  # 2nd pass: sync/finance columns for tables created after phase 4 (old code: next init_db call)
     from src.models.round12_schema import ensure_round12_schema
-    ensure_round12_schema(c); _ensure_pn(conn)  # R32 2nd pass: child tables exist now, so their patient_file indexes are created too
+    ensure_round12_schema(c); _ensure_pn(conn)  # 2nd pass: child tables exist now, so their patient_file indexes are created too
     now = datetime.now().isoformat(); h = hashlib.sha256(b"1234").hexdigest()
     try: c.execute("ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'doctor'")
     except Exception: pass  # already exists
@@ -116,7 +116,7 @@ def init_db():
         c.execute("INSERT OR IGNORE INTO settings VALUES(?,?)", (k, v))
     conn.commit(); conn.close(); _INIT_KEY = _cur_key()
     return DB
-# Settings cache (toggle speed): read once into memory; reloaded only when the DB file changes (mtime+size) or set_setting() writes a value.
+# Settings cache (toggle speed): read once into memory; reloaded only when the DB file changes (mtime+size) or set_setting writes a value.
 _SETTINGS_CACHE = None; _SETTINGS_FP = None
 def _settings_fp():
     try: s = DB.stat(); return (s.st_mtime_ns, s.st_size)
@@ -138,13 +138,13 @@ def set_setting(k, v):
     cur.execute("INSERT OR REPLACE INTO settings VALUES(?,?)", (k, str(v)))
     conn.commit(); conn.close()
     _SETTINGS_CACHE[k] = str(v); _SETTINGS_FP = _settings_fp()
-    # R52: a settings write changes no schema, so the init_db memo
+    # a settings write changes no schema, so the init_db memo
     # must survive it -- otherwise every language/theme toggle (both
     # persist via set_setting) re-ran the WHOLE init body (~90
     # statements incl. a financials scan) inside the rebuild.
     # Re-arming is safe: the preamble above reloads (running
     # init_db) on any other fingerprint drift, and EXTERNAL writes
-    # still invalidate the memo (R31 guard test).
+    # still invalidate the memo.
     _INIT_KEY = _cur_key()
 def backup_db(custom=None):
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")

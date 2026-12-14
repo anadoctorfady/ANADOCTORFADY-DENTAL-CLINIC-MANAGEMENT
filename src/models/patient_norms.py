@@ -1,22 +1,22 @@
-"""Round 32: patient search norms -- single source of truth.
+"""patient search norms -- single source of truth.
 
 Pure helpers (norm_name / phone_digits / normalize_phone /
 phones_match) MOVED here from patients.py (patients re-exports them)
-plus the stored normalized columns that let search_patients() and
-find_duplicate() run as indexed SQL instead of fetchall+filter:
+plus the stored normalized columns that let search_patients and
+find_duplicate run as indexed SQL instead of fetchall+filter:
 
   norm_full / norm_first / norm_father / norm_grand / norm_family
-      = norm_name() of full / first / father / grand / last name.
+      = norm_name of full / first / father / grand / last name.
   For mobile1 / mobile2 / emergency_phone (suffixes p1 / p2 / pe):
-      sig_* = normalize_phone(value)  (significant digits)
-      dig_* = phone_digits(value)     (all digits, prefixes kept)
-      rev_* = sig_* reversed          (ends-with via LIKE prefix)
+      sig_* = normalize_phone(value) (significant digits)
+      dig_* = phone_digits(value) (all digits, prefixes kept)
+      rev_* = sig_* reversed (ends-with via LIKE prefix)
 
-ensure_patient_norms() is idempotent: it adds any missing norm
+ensure_patient_norms is idempotent: it adds any missing norm
 column, creates the indexes, and backfills ONLY rows whose
 norm_full IS NULL (so already-migrated DBs stay cheap). It also
 creates patient_file indexes on the child tables used when a
-patient file is opened. refresh_norms() recomputes one row.
+patient file is opened. refresh_norms recomputes one row.
 This module must NOT import patients.py (no circularity).
 """
 
@@ -40,7 +40,7 @@ def phone_digits(s):
 
 
 def normalize_phone(s):
-    """Significant digits: phone_digits() minus a leading
+    """Significant digits: phone_digits minus a leading
     country-code prefix (00-form or bare form, when more digits
     follow) and one trunk 0."""
     d = phone_digits(s)
@@ -150,7 +150,7 @@ def ensure_patient_norms(conn):
             try:
                 cur.execute(f"ALTER TABLE patients ADD COLUMN {col} TEXT")
             except sqlite3.OperationalError:
-                pass  # R62: concurrent init_db on a fresh DB — another
+                pass  # concurrent init_db on a fresh DB — another
                 # thread already added the column (race proven by repro
                 # 6/6); the column is present either way.
     cur.execute("CREATE INDEX IF NOT EXISTS idx_pat_norm_full"

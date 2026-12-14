@@ -1,9 +1,9 @@
-"""Round 18 clinical strings (2026-11-14).
+"""clinical strings.
 
 Sticky save bar + repositioned history section (items 5 + 6).
-ONLY EN and AR dicts + the r18_t() reader -- nothing else. UI code
-reads these via r18_t(), which prefers these dicts and falls back
-to t(), so the UI is correct before and after the coordinator wires
+ONLY EN and AR dicts + the r18_t reader -- nothing else. UI code
+reads these via r18_t, which prefers these dicts and falls back
+to t, so the UI is correct before and after the coordinator wires
 them into src.config.strings. Every key needs EN + AR, one language
 per value (total language purity).
 """
@@ -19,6 +19,6 @@ AR = {
 
 
 def r18_t(key, lang="en"):
-    """Round-18 string: prefer this module's dicts, then EN, then t()."""
+    """Round-18 string: prefer this module's dicts, then EN, then t."""
     d = AR if lang == "ar" else EN
     return d.get(key) or EN.get(key) or t(key, lang)

@@ -1,4 +1,4 @@
-"""Diseases-field Templates button for the patient form (R19-A).
+"""Diseases-field Templates button for the patient form.
 
 The patient form is at the 200-line cap, so the diseases wiring
 lives here. The existing phrase picker (phrase_picker) speaks the
