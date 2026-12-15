@@ -1,19 +1,12 @@
-"""item E: import X-ray images from a folder tree.
-
-The source program keeps images OUTSIDE its database: one
-numeric subfolder per source patient id (user: C:\\dent_pdfs,
-folders 1..576, 1538 files). Numeric folder = source patient
-id, resolved via the import ledger; unmatched folders are
-counted/reported, never guessed. EVERY image file in a matched
-folder imports whatever its filename ("#46.47" tooth naming is
-one clinic's convention; filename tooth parsing is only a
-bonus description, never a filter). Original filename kept;
-files COPIED, never moved/deleted at source. Ledger dedupe:
-re-running adds zero. Records in xrays + XRAYS/<fid>/ (what
-the X-Ray section displays). One transaction; copies removed
-on failure. batch=<db import time> ties images to that import
-for one undo; omitted = standalone batch.
-"""
+"""item E: import X-ray images from a folder tree. One numeric
+subfolder per source patient id (user: C:\\dent_pdfs),
+resolved via the import ledger; unmatched folders counted,
+never guessed. EVERY image file in a matched folder imports
+whatever its filename. Original filename kept; files COPIED,
+never moved at source; upload_date = file's real date.
+Ledger + content dedupe: re-running adds zero. Records in
+xrays + XRAYS/<fid>/. One transaction; copies removed on
+failure. batch ties images to that import for one undo."""
 import hashlib
 import os
 import shutil
@@ -116,6 +109,7 @@ def run_images_import(folder, lang="en", entered_by="",
         conn.commit()
         now = batch or datetime.now().isoformat()
         planned = []
+        _known_hashes = {}
         for i, (pid, fid, path) in enumerate(jobs):
             if progress:
                 progress(i + 1, len(jobs))
@@ -130,6 +124,13 @@ def run_images_import(folder, lang="en", entered_by="",
                 continue
             key = _key(pid, path.name, digest)
             if ledger.already_imported(conn, key, "xrays", fid):
+                stats["already"] += 1
+                continue
+            from src.models import image_dedupe
+            known = _known_hashes.setdefault(
+                fid, image_dedupe.patient_image_hashes(conn, fid))
+            if image_dedupe.is_duplicate(conn, fid, path=path,
+                                         known=known):
                 stats["already"] += 1
                 continue
             planned.append((pid, fid, path, key))
@@ -153,15 +154,18 @@ def run_images_import(folder, lang="en", entered_by="",
             copied.append(dest)
             codes, _left = parse_teeth(path.stem)
             desc = ",".join(str(c) for c in codes)
-            ready.append((pid, fid, path, key, dest, desc))
+            # Displayed date = the file's real date (copy2
+            # preserved its mtime), never the import date.
+            stamp = datetime.fromtimestamp(
+                dest.stat().st_mtime).isoformat(timespec="seconds")
+            ready.append((pid, fid, path, key, dest, desc, stamp))
         planned = ready
         conn.execute("BEGIN")
-        for pid, fid, path, key, dest, desc in planned:
+        for pid, fid, path, key, dest, desc, stamp in planned:
             cur = conn.execute(
                 "INSERT INTO xrays(patient_file, file_path, "
                 "description, upload_date) VALUES(?,?,?,?)",
-                (fid, str(dest), desc,
-                 datetime.now().isoformat()))
+                (fid, str(dest), desc, stamp))
             ledger.record(conn, key, "images_folder",
                           "%s/%s" % (pid, path.name), "xrays",
                           cur.lastrowid, now, created=1)

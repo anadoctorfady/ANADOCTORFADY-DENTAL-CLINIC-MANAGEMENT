@@ -1,30 +1,6 @@
-"""treated-tooth procedure text for the chart.
-
-gave treated teeth a persistent tick + accent border
-(chart_status.treated_teeth, from the procedures / diagnoses
-tables' comma-joined tooth_number). This module adds the TEXT
-behind that mark, so what was done on a tooth is readable at a
-glance without opening another screen:
-
-- tooth_history(fid, tooth): ALL saved entries for that tooth
-  (procedures.procedure_done + diagnoses.diagnosis whose
-  tooth_number list contains the tooth), newest first. The
-  tooltip and the popup both show ALL entries (not just the
-  latest) -- a tooth's full history is usually short, and the
-  latest-only view would hide earlier work.
-- tooltip_text / popup_text: the formatted surfaces (header +
-  one "date - text" line per entry; diagnoses are prefixed).
-- ToothTooltip: one reusable hover Toplevel per chart.
-- open_history_popup: the click surface -- a small Toplevel
-  listing that tooth's entries with dates and a Close button.
-
-Click design (documented choice): a plain click on a tooth must
-keep its round-16/17 job (toggle selection + insert the number
-into the four clinical fields), so the history popup opens on
-DOUBLE-click on a treated tooth, or on a single click on its
-tick / count badge (those labels are not part of the toggle
-binding). Both call DentalChartFrame.show_tooth_history.
-<200 lines."""
+"""Treated-tooth history text for the chart: ALL entries for a
+tooth (procedures, diagnoses, every financial stage/payment),
+newest first; tooltip + double-click popup. <200 lines."""
 import tkinter as tk
 
 from src.config.theme import current
@@ -37,10 +13,14 @@ _SOURCES = (("procedures", "procedure_done", "procedure"),
 _L = {  # bilingual literals (this module owns no strings file)
     "en": {"title": "Tooth {n} - treatment history",
            "none": "No recorded procedures for this tooth.",
-           "diag": "[Diagnosis] ", "close": "Close"},
+           "diag": "[Diagnosis] ", "close": "Close",
+           "money": "[Payment] total {total:,.0f}, "
+                    "paid {paid:,.0f}, remaining {rem:,.0f}"},
     "ar": {"title": "السن {n} - سجل العلاج",
            "none": "لا توجد إجراءات مسجلة لهذا السن.",
-           "diag": "[تشخيص] ", "close": "إغلاق"},
+           "diag": "[تشخيص] ", "close": "إغلاق",
+           "money": "[دفعة] الإجمالي {total:,.0f}، "
+                    "المدفوع {paid:,.0f}، المتبقي {rem:,.0f}"},
 }
 
 
@@ -68,6 +48,22 @@ def tooth_history(patient_file, tooth):
                 if tooth in teeth and str(text or "").strip():
                     out.append({"id": rid, "date": str(date or ""),
                                 "text": str(text).strip(), "kind": kind})
+        # ALL financial stages for this tooth (owner 2026-12-14):
+        # every session + standalone payment whose tooth list
+        # contains the tooth, never only the latest.
+        cur.execute("SELECT id, visit_date, tooth_number, "
+                    "total_cost, paid_amount, remaining, note "
+                    "FROM financials WHERE patient_file=?",
+                    (patient_file,))
+        for rid, date, raw, tot, paid, rem, note in cur.fetchall():
+            teeth = [n.strip() for n in str(raw or "").split(",")]
+            if tooth in teeth:
+                out.append({"id": rid, "date": str(date or ""),
+                            "text": str(note or "").strip(),
+                            "kind": "money",
+                            "total": float(tot or 0),
+                            "paid": float(paid or 0),
+                            "remaining": float(rem or 0)})
         conn.close()
     except Exception:
         return []
@@ -85,7 +81,7 @@ def treated_details(patient_file):
     try:
         conn = get_connection(); cur = conn.cursor()
         teeth = set()
-        for table, _col, _kind in _SOURCES:
+        for table in ("procedures", "diagnoses", "financials"):
             cur.execute(f"SELECT tooth_number FROM {table} "
                         "WHERE patient_file=?", (patient_file,))
             for (raw,) in cur.fetchall():
@@ -108,6 +104,14 @@ def format_history(tooth, entries, lang="en"):
     if not entries:
         lines.append(s["none"])
     for e in entries:
+        if e.get("kind") == "money":
+            line = s["money"].format(total=e.get("total", 0),
+                                     paid=e.get("paid", 0),
+                                     rem=e.get("remaining", 0))
+            if e.get("text"):
+                line += " - " + e["text"]
+            lines.append(f"{e.get('date', '')} - {line}")
+            continue
         prefix = s["diag"] if e.get("kind") == "diagnosis" else ""
         lines.append(f"{e.get('date', '')} - {prefix}{e.get('text', '')}")
     return "\n".join(lines)

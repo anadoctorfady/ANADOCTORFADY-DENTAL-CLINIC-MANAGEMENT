@@ -1,6 +1,6 @@
 # ANADOCTORFADY — Dental Clinic Management
 
-Version 2.2.3
+Version 2.2.4
 
 I'm Fady Abdulkafy Dadoush, a dentist from Syria. I built this program
 to run my own clinic, and I share it free for every clinic. It works in
@@ -54,6 +54,10 @@ may warn about an unknown publisher — choose "More info" then
   referral letters as PDFs, with your centre's name and logo on top.
 - **Backup and restore** built in, and semi-automatic updates from
   GitHub Releases that never touch your data.
+- **Integration (optional, off by default)** — FHIR R4 JSON
+  export/import, ICD-10/ICD-11 diagnosis codes, LOINC lab
+  results, and a manual webhook hook for external systems.
+  See INTEGRATION.md for exactly what is supported.
 
 Works on Windows 7 / 8 / 10 / 11, in light and dark themes.
 
@@ -71,7 +75,7 @@ under any name.
 
 # ANADOCTORFADY — إدارة عيادة الأسنان
 
-الإصدار 2.2.3
+الإصدار 2.2.4
 
 أنا فادي عبد الكافي دعدوش، طبيب أسنان من سوريا. بنيتُ هذا البرنامج
 لأدير به عيادتي، وأشاركه مجاناً لكل عيادة. يعمل بالعربية والإنجليزية
@@ -119,6 +123,10 @@ under any name.
   اللغة، باسم مركزك وشعاره في الأعلى.
 - **نسخ احتياطي واستعادة** مدمجان، وتحديثات شبه تلقائية من
   GitHub لا تمسّ بياناتك أبداً.
+- **التكامل (اختياري، مغلق افتراضياً)** — تصدير واستيراد
+  FHIR R4 JSON، ورموز تشخيص ICD-10/ICD-11، ونتائج مخبر
+  LOINC، وإرسال يدوي إلى أنظمة خارجية. التفاصيل الدقيقة في
+  INTEGRATION.md.
 
 يعمل على ويندوز 7 / 8 / 10 / 11، بوضعين فاتح وداكن.
 

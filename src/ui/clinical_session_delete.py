@@ -58,7 +58,14 @@ def delete_selected(tab, session=None):
 
 def after_change(tab, fid):
     """Refresh the clinical view after a session change (the app's
-    refresh also reloads appointments attendance)."""
+    refresh also reloads appointments attendance). Round 88:
+    the mirror refresh runs first, so History + Payments review
+    agree even if the full load below fails partway."""
+    try:
+        from src.ui.clinical_money_refresh import refresh_money_views
+        refresh_money_views(tab, fid)
+    except Exception:
+        pass
     try:
         tab.load(fid)
     except Exception:

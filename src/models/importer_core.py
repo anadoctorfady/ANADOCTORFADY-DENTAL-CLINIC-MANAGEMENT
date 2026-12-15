@@ -11,7 +11,7 @@ This module is pure (no DB, no subprocess): date parsing, tooth
 validation, schema fingerprinting, schema-export and report text.
 """
 from src.models.importer_parse import (  # noqa: F401
-    FDI, parse_date, parse_teeth, valid_tooth)
+    FDI, parse_date, parse_datetime, parse_teeth, valid_tooth)
 
 # النواجذ fingerprint: core tables + the columns the mapping reads.
 # Optional tables (price lists, expenses, images) may be absent in

@@ -79,8 +79,9 @@ def bind_field(tab, widget, name):
 
 
 def bind_inner_wheel(widget):
-    """Wheel over a compact field scrolls the field ITSELF, never the
-    page: the handler scrolls the inner Text and returns "break", so
+    """Wheel over a compact field/table scrolls ITSELF first: the
+    handler scrolls the inner widget and returns "break" while it
+    can still move, so
     neither Tk's class binding nor the page canvas's bind_all handler
     (wheel_scroll.py) also scrolls. Bound on the inner tk.Text -- the
     widget actually under the pointer (RoundedText is a Frame around
@@ -94,6 +95,17 @@ def bind_inner_wheel(widget):
             steps = -1 if event.delta > 0 else 1
         else:
             return
+        try:
+            first, last = inner.yview()
+        except Exception:
+            first, last = 0.0, 1.0
+        if (steps < 0 and first <= 0.0) or \
+                (steps > 0 and last >= 1.0):
+            # Round 86: the widget itself cannot move further
+            # (everything fits, or it is at the end): do NOT
+            # break, so the page wheel takes the event instead
+            # of the pointer being trapped over a full table.
+            return None
         try:
             inner.yview_scroll(steps, "units")
         except Exception:

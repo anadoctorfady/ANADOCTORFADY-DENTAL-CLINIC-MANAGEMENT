@@ -7,7 +7,9 @@ Case-insensitive duplicate arcnames are rejected: on Windows they
 would overwrite each other during extraction."""
 import hashlib
 import json
+import os
 import shutil
+import time
 import sqlite3
 import tempfile
 import zipfile
@@ -112,4 +114,11 @@ def extract_archive(path, staging):
             out.parent.mkdir(parents=True, exist_ok=True)
             with z.open(e["arc"]) as src, open(out, "wb") as dst:
                 shutil.copyfileobj(src, dst, 1024 * 1024)
+            # Keep the file's real date, not the restore date.
+            try:
+                stamp = time.mktime(
+                    z.getinfo(e["arc"]).date_time + (0, 0, -1))
+                os.utime(out, (stamp, stamp))
+            except Exception:
+                pass
     return manifest

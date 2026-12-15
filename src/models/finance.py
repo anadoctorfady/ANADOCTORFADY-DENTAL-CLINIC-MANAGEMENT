@@ -77,7 +77,7 @@ def doctor_income(username, start=None, end=None):
         COUNT(*) FROM financials WHERE doctor=?"""
     args = [base, base, base, base, base, base, username or ""]
     if start and end:
-        sql += " AND visit_date BETWEEN ? AND ?"; args += [start, end]
+        sql += " AND substr(visit_date,1,10) BETWEEN ? AND ?"; args += [start, end]
     cur.execute(sql, args)
     tot, paid, rem, cnt = cur.fetchone(); conn.close()
     return {"total": float(tot), "paid": float(paid), "remaining": float(rem),
@@ -92,13 +92,13 @@ def net_income(start=None, end=None):
     inc_sql = f"SELECT COALESCE(SUM({conv_sql('paid_syp','paid_amount')}),0) FROM financials"
     debt_sql = f"SELECT COALESCE(SUM({conv_sql('remaining_syp','remaining')}),0) FROM financials"
     if start and end:
-        inc = q(inc_sql + " WHERE visit_date BETWEEN ? AND ?", (base, base, start, end))
+        inc = q(inc_sql + " WHERE substr(visit_date,1,10) BETWEEN ? AND ?", (base, base, start, end))
         exp = q("SELECT COALESCE(SUM(amount),0) FROM expenses WHERE date BETWEEN ? AND ?", (start, end))
         # Salaries are center expenses salary_payments has
         # payment_date, NOT date - same range, own column.
         sal = q("SELECT COALESCE(SUM(amount),0) FROM salary_payments WHERE payment_date BETWEEN ? AND ?", (start, end))
         lab = q("SELECT COALESCE(SUM(cost),0) FROM lab_costs WHERE date BETWEEN ? AND ?", (start, end))
-        debt = q(debt_sql + " WHERE visit_date BETWEEN ? AND ?", (base, base, start, end))
+        debt = q(debt_sql + " WHERE substr(visit_date,1,10) BETWEEN ? AND ?", (base, base, start, end))
     else:
         inc = q(inc_sql, (base, base)); exp = q("SELECT COALESCE(SUM(amount),0) FROM expenses")
         sal = q("SELECT COALESCE(SUM(amount),0) FROM salary_payments")
@@ -165,7 +165,7 @@ def per_center_totals(start=None, end=None):
             cur.execute(sql, args)
             return float(cur.fetchone()[0] or 0)
         def rng(col):
-            return (f" AND {col} BETWEEN ? AND ?", [start, end]) if start and end else ("", [])
+            return (f" AND substr({col},1,10) BETWEEN ? AND ?", [start, end]) if start and end else ("", [])
         w, a = rng("visit_date")
         inc = q(f"SELECT COALESCE(SUM({conv_sql('paid_syp','paid_amount')}),0) FROM financials WHERE COALESCE(center_id,?)=?" + w, [base, base, dev, c] + a)
         debt = q(f"SELECT COALESCE(SUM({conv_sql('remaining_syp','remaining')}),0) FROM financials WHERE COALESCE(center_id,?)=?" + w, [base, base, dev, c] + a)

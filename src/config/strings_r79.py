@@ -17,10 +17,6 @@ EN = {
         "File number {n} already belongs to a current patient. "
         "Choose a free number, or keep the next number. "
         "Nothing was saved."),
-    "patient.err_file_number_pending_sync": (
-        "File number {n} belonged to a deleted patient and "
-        "there are unsynced changes for it. Sync first, then "
-        "try again. Nothing was saved."),
     "patient.err_file_number_folder_blocked": (
         "The images folder for file number {n} could not be "
         "moved safely, so the number was not reused. "
@@ -45,10 +41,6 @@ AR = {
     "patient.err_file_number_live": (
         "رقم الملف {n} يخص مريضاً حالياً أصلاً. "
         "اختر رقماً حراً، أو أبقِ الرقم التالي. "
-        "لم يُحفظ شيء."),
-    "patient.err_file_number_pending_sync": (
-        "رقم الملف {n} كان لمريض محذوف وتوجد تغييرات "
-        "غير مزامَنة تخصه. زامِن أولاً ثم حاول مجدداً. "
         "لم يُحفظ شيء."),
     "patient.err_file_number_folder_blocked": (
         "تعذّر نقل مجلد صور رقم الملف {n} بأمان، "

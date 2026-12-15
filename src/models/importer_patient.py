@@ -50,6 +50,18 @@ def _record_keys(conn, keys, pid, fid, now, created=0):
                           now, created=created)
 
 
+def _orig_batch(conn, fid, fallback):
+    """Original import batch of an already-imported patient, so
+    a newly-seen key variant (e.g. a mobile that appeared in a
+    newer backup) joins that batch instead of forming a phantom
+    latest batch on a no-op re-import."""
+    got = conn.execute(
+        "SELECT MIN(imported_at) FROM import_ledger WHERE "
+        "target_table='patients' AND target_id=?",
+        (fid,)).fetchone()
+    return got[0] if got and got[0] else fallback
+
+
 def import_patients(conn, data, stats, today, now):
     """Resolve/create every info patient. Returns (fid_by_pid,
     visit_by_pid); pids absent from the map have their money rows
@@ -77,7 +89,8 @@ def import_patients(conn, data, stats, today, now):
             fid = state[1]
             fid_by_pid[pid] = fid
             visit_by_pid[pid] = parse_date(row.get("visit_date"))
-            _record_keys(conn, keys, pid, fid, now)
+            _record_keys(conn, keys, pid, fid,
+                         _orig_batch(conn, fid, now))
             if mobile:
                 cur = conn.execute(
                     "UPDATE patients SET mobile1=? WHERE "

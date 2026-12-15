@@ -1,19 +1,13 @@
-"""undo the most recent import batch.
-
-The ledger knows which rows each import created (`created=1`);
-attached/aliased rows pointing at pre-existing records are
-`created=0` and are NEVER deleted -- the pre-existing patient
-stays, only rows the import attached to them are removed.
-Legacy batches (pre-round-72, created NULL, e.g. the user's
-real import) are inferred: non-patient targets in the
-batch were created by it; a patient is created only when
-patients.created_at equals the batch timestamp (duplicate-
-attached patients pre-date it); legacy templates are service
-phrases with last_used = batch time and usage_count 1 (they
-were not ledger-recorded before ). One transaction;
-image files unlink after commit; the batch's ledger rows are
-removed so re-importing imports fully again.
-"""
+"""undo the most recent import batch. The ledger knows which
+rows each import created (`created=1`); attached/aliased rows
+(`created=0`) are NEVER deleted -- the pre-existing patient
+stays, only attached rows are removed. Legacy batches
+(created NULL) are inferred: non-patient targets were
+created by it; a patient only when patients.created_at
+equals the batch time; legacy templates are service phrases
+with last_used = batch time and usage_count 1. One
+transaction; image files unlink after commit; the batch's
+ledger rows are removed so re-importing imports fully again."""
 import os
 
 
@@ -60,6 +54,7 @@ def _plan(conn):
         elif table in _TARGETS and created != 0:
             # created=1, or legacy NULL (created by that batch).
             plan["ids"][table].add(tid)
+    plan["kept_patients"] -= plan["patients"]  # alias of created
     # Legacy templates: not ledger-recorded before.
     if "reusable_phrases" in _tables(conn):
         for (tid,) in conn.execute(
@@ -152,19 +147,28 @@ def undo_last_import(lang="en", report_dir=None):
                     conn.execute(
                         "DELETE FROM %s WHERE %s IN (%s)"
                         % (table, col, marks), args)
-            if "sync_queue" in tables:
-                for table, ids in list(plan["ids"].items()) + [
-                        ("patients", plan["patients"])]:
-                    if ids:
-                        conn.execute(
-                            "DELETE FROM sync_queue WHERE "
-                            "table_name=? AND record_id IN (%s)"
-                            % ",".join("?" * len(ids)),
-                            [table] + [str(i) for i in ids])
             cur = conn.execute(
                 "DELETE FROM patients WHERE file_number IN (%s)"
                 % marks, args)
             stats["patients"] = cur.rowcount
+        if "sync_queue" in tables:
+            # Queue record ids are "table:id"; a stale entry
+            # would push the deleted row back on sync and
+            # duplicate it, so remove exactly the deleted ids
+            # (both id spellings, every deleted table).
+            for table, ids in list(plan["ids"].items()) + [
+                    ("patients", plan["patients"])]:
+                if ids:
+                    marks = ",".join("?" * len(ids))
+                    for fmt in ("%s:%s", "%s"):
+                        conn.execute(
+                            "DELETE FROM sync_queue WHERE "
+                            "table_name=? AND record_id IN (%s)"
+                            % marks,
+                            [table] + [(fmt % (table, i)
+                                        if ":" in fmt
+                                        else fmt % i)
+                                       for i in ids])
         conn.execute("DELETE FROM import_ledger "
                      "WHERE imported_at=?", (plan["batch"],))
         # sequence back to the remaining maximum, so a

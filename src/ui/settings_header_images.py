@@ -139,7 +139,7 @@ def attach_header_images(frm, tab, row):
         tab.header_stretch_vars[kind] = tuple(vars_)
         r += 1
     tk.Label(frm, text=_tr("settings.stretch_hint", lang),
-             bg=th["panel"], fg=th["muted"], wraplength=760,
+             bg=th["panel"], fg=th["muted"], wraplength=520,
              justify="left").grid(row=r, column=0, columnspan=4,
                                   padx=6, pady=2, sticky="w")
     return r + 1

@@ -1,28 +1,30 @@
-"""the user chooses a new patient's file number
-(form pre-fills MAX+1, free numbers
-= 1..MAX not held live: deleted-held plus gaps). SAFETY:
-referencing tables key on the number, so reusing a deleted (or
-orphan-referenced gap) number first moves the old row, EVERY
-referencing row (schema discovery, as compact), ledger target,
-synced sync rows, image paths and XRAYS/SCANS folders to an
-ARCHIVED number = max(MAX, chosen)+1 in the caller's one
+"""the user chooses a new patient's file number (form pre-fills
+MAX+1, free = 1..MAX not held live: deleted-held plus gaps).
+SAFETY: referencing tables key on the number, so reusing a
+deleted (or orphan-referenced gap) number first moves the old
+row, EVERY referencing row (schema discovery, as compact),
+ledger target, sync rows, image paths and XRAYS/SCANS folders
+to an ARCHIVED number = max(MAX, chosen)+1 in the caller's one
 transaction -- a plain positive number, so compact/search/
-balances/backup/sync/ledger all survive unchanged (a negative
-archive would break folders, path remap, ordering); the deleted
-patient keeps his history there. Reuse is refused while pending
-sync rows reference the chosen number (sync first, like compact).
-"""
+balances/backup/sync/ledger survive unchanged; deleted
+patient keeps his history there. Pending sync rows move with
+the archive (record_id + payload refs remapped, same txn),
+so reuse is NEVER refused for unsynced changes (every money
+save queues a pending row; without a server it never drains
+-- refusing blocked adding a patient forever, owner r87).
+With sync configured, pending changes later push under the
+archived number; nothing of his points at the new patient."""
 import json
 from datetime import datetime
 MAX_CHOICE = 999999999  # 9 digits: far above any real clinic
 
 class FileNumberError(Exception):
     """Chosen file number refused; `kind` names the bilingual
-    message: invalid / live / pending_sync / folder_blocked /
+    message: invalid / live / folder_blocked /
     folder_move_failed (the last: patient saved, folder stuck)."""
-    def __init__(self, kind, number=None, pending=0):
+    def __init__(self, kind, number=None):
         super().__init__("file number %s: %s" % (number, kind))
-        self.kind, self.number, self.pending = kind, number, pending
+        self.kind, self.number = kind, number
 
 def parse_file_number(value):
     """Chosen number -> int, or None for empty (= MAX+1 default).
@@ -82,7 +84,8 @@ def _sync_refs(conn, number, pending_only):
             if isinstance(data, dict):
                 hit = any(str(data.get(k)).isdigit()
                           and int(data[k]) == number
-                          for k in ("patient_file", "file_number"))
+                          for k in ("patient_file", "file_number",
+                                    "patient_id"))
         count += 1 if hit else 0
     return count
 
@@ -133,11 +136,12 @@ def _archive(conn, chosen, archived, roots, has_row):
             conn.execute("UPDATE import_ledger SET target_id=? WHERE "
                          "target_table='patients' AND target_id=?",
                          (archived, chosen))
-        for table in ("xrays", "patient_scans"):
+        for table, col in (("xrays", "patient_file"),
+                           ("patient_scans", "patient_id")):
             if table in _tables(conn):
                 for rid, path in conn.execute(
-                        "SELECT id, file_path FROM %s WHERE patient_file=?"
-                        % table, (archived,)):
+                        "SELECT id, file_path FROM %s WHERE %s=?"
+                        % (table, col), (archived,)):
                     new_path = remap_path(path, {chosen: archived})
                     if new_path != path:
                         conn.execute("UPDATE %s SET file_path=? WHERE id=?"
@@ -184,9 +188,7 @@ def claim_new_number(conn, chosen_raw):
                        "file_number=?", (chosen,)).fetchone()
     if row is not None and not row[0]:
         raise FileNumberError("live", chosen)
-    pending = _sync_refs(conn, chosen, pending_only=True)
-    if pending:
-        raise FileNumberError("pending_sync", chosen, pending)
+    # Pending sync rows never block (r87): _archive remaps them.
     roots = _roots()
     if row is None and not _has_refs(conn, chosen, roots):
         return chosen, lambda ok: None  # clean gap / above MAX

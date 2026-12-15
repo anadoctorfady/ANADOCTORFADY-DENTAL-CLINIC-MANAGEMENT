@@ -37,6 +37,14 @@ def refresh_preview(tab):
     th, lang = current(), _lang(tab)
     for child in prev.winfo_children():
         child.destroy()
+    # Box width follows the side column; a small spacer keeps
+    # it from collapsing when the header is empty, without
+    # forcing Settings to overflow sideways.
+    box_w = prev.winfo_width()
+    if box_w < 100:
+        box_w = getattr(tab, "_header_preview_width", 620)
+    tk.Frame(prev, bg=th["card"], width=min(box_w, 300),
+             height=1).pack()
     values = _values(tab)
     from src.reports.header_images import get_image_path
     image_paths = {k: get_image_path(k) for k in
@@ -63,9 +71,9 @@ def refresh_preview(tab):
     for row_lines in rows:
         frame = tk.Frame(prev, bg=th["card"])
         frame.pack(fill="x", padx=12, pady=2)
-        # Preview box is 680px for the 186mm text width; each
-        # beside-cell gets its share, images fit inside it.
-        cell_w = max(80, 656 // len(row_lines) - 8)
+        # Each beside-cell gets its share of the preview box
+        # width, images fit inside it (never clipped).
+        cell_w = max(80, (box_w - 24) // len(row_lines) - 8)
         for line in row_lines:
             pos = _picked(tab.header_line_vars[line][0],
                           _POS_KEYS, lang, "center")

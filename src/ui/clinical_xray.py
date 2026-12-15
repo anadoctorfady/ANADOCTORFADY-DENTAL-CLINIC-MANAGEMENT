@@ -19,6 +19,7 @@ from src.config import image_location as il
 from src.config.strings import t
 from src.config.theme import current
 from src.models.database import get_connection
+from src.models import image_dedupe
 from src.models.scans import preview_available, scan_info
 from src.ui.image_viewer import open_detail_viewer, open_image_viewer
 from src.ui.rounded import rounded_button
@@ -49,10 +50,16 @@ def add_xrays(tab):
     dest.mkdir(parents=True, exist_ok=True)
     added, skipped = 0, []
     conn = get_connection()
+    known = image_dedupe.patient_image_hashes(conn, fid)
     cur = conn.cursor()
     try:
         for f in chosen:
             name = Path(f).name
+            if image_dedupe.is_duplicate(conn, fid, path=f,
+                                         known=known):
+                skipped.append(
+                    f"{name}: {t('clinical.xray_skip_duplicate', lang)}")
+                continue
             try:
                 target = dest / name
                 shutil.copy2(f, target)

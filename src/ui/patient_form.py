@@ -175,7 +175,7 @@ class PatientForm(tk.Frame):
                                       file_number=None if cur_p else self.e_file_number.get())
         except FileNumberError as e:  # bilingual refusal, nothing saved
             _k = {"invalid": "patient.err_file_number_invalid", "live": "patient.err_file_number_live",
-                  "pending_sync": "patient.err_file_number_pending_sync", "folder_blocked":
+                  "folder_blocked":
                   "patient.err_file_number_folder_blocked", "folder_move_failed":
                   "patient.err_file_number_folder_move_failed"}[e.kind]
             messagebox.showerror(t("patient.error", self.lang),

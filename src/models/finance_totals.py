@@ -68,7 +68,7 @@ def flexible_totals(start=None, end=None, include_lab=True,
         return float(cur.fetchone()[0] or 0)
 
     def rng(col):
-        return (f" WHERE {col} BETWEEN ? AND ?", [start, end]) if start and end else ("", [])
+        return (f" WHERE substr({col},1,10) BETWEEN ? AND ?", [start, end]) if start and end else ("", [])
 
     w, a = rng("visit_date")
     # currency-aware conversion (conv_sql) -- a foreign
@@ -165,7 +165,7 @@ def unconverted_totals(start=None, end=None):
     init_db()
     base = default_currency()
     conn = get_connection(); cur = conn.cursor()
-    w = " AND visit_date BETWEEN ? AND ?" if start and end else ""
+    w = " AND substr(visit_date,1,10) BETWEEN ? AND ?" if start and end else ""
     a = [start, end] if start and end else []
     cur.execute("""SELECT COALESCE(NULLIF(TRIM(currency),''),?) AS cur,
         COALESCE(SUM(total_cost),0), COALESCE(SUM(paid_amount),0),

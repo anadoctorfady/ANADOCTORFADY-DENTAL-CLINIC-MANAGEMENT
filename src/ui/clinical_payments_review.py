@@ -28,7 +28,7 @@ from src.ui.clinical_history import flat_cell
 from src.ui.rounded import rounded_button
 
 FIN_COLS = ("date", "amount", "doctor", "by", "balance", "kind", "currency")
-FIN_WIDTHS = {"date": 90, "amount": 110, "currency": 70, "doctor": 120,
+FIN_WIDTHS = {"date": 125,  # date + exact time (round 86) "amount": 110, "currency": 70, "doctor": 120,
               "by": 110, "balance": 130, "kind": 90}
 
 
@@ -93,6 +93,8 @@ def fill_review(tab, fid):
     refresh_summary(tab, fid)
     try:
         ensure_date_button(tab)
+        from src.ui.clinical_payments_edit import ensure_payment_buttons
+        ensure_payment_buttons(tab)
     except Exception:
         pass
 
@@ -177,5 +179,7 @@ def edit_selected_payment_date(tab):
         messagebox.showerror(t("clinical.error", lang), str(exc))
         return False
     if changed:
-        fill_review(tab, fid)
+        # Round 88 mirror: both trees + totals, not review alone.
+        from src.ui.clinical_money_refresh import refresh_money_views
+        refresh_money_views(tab, fid)
     return changed

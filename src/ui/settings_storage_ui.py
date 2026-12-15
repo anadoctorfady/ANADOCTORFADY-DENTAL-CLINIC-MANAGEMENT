@@ -84,7 +84,6 @@ def refresh_logo_preview(tab):
         from PIL import Image, ImageTk
         im = Image.open(path)
         im.thumbnail((120, 44))
-        # master=label: bare PhotoImage binds to Tk's default root (see preview_logo.py).
         tab._logo_photo = ImageTk.PhotoImage(im, master=tab._logo_preview)
         tab._logo_preview.config(image=tab._logo_photo, text="")
     except Exception:
@@ -119,8 +118,6 @@ def save_storage(tab):
     from src.ui.settings_print_header import save_print_header
     save_centre_fields(tab); save_print_header(tab)  # designer
     set_setting("reports_dir", tab.reports_dir_var.get().strip())
-    # images_dir/scans_dir are owned by the move flow;
-    # writing a stale var here could undo a completed move.
     _refresh_labels(tab)
     messagebox.showinfo(t("settings.saved_title", _lang(tab)), _s("settings.storage_saved", _lang(tab)))
 def attach_storage_section(body, tab):
@@ -133,13 +130,36 @@ def attach_storage_section(body, tab):
     frm.pack(fill="x", padx=10, pady=8)
     tab.storage_wrap = frm  # SettingsTab hides this for non-settings-admins
     frm = frm.inner
+    _holder = tk.Frame(frm, bg=th["panel"])
+    _holder.pack(fill="x")
+    _controls = tk.Frame(_holder, bg=th["panel"])
+    _preview_col = tk.Frame(_holder, bg=th["panel"])
+    if lang == "ar":
+        _controls.pack(side="right", fill="both", expand=True)
+        _preview_col.pack(side="left", fill="y", padx=(6, 16))
+    else:
+        _controls.pack(side="left", fill="both", expand=True)
+        _preview_col.pack(side="right", fill="y", padx=(16, 6))
+    tab._header_preview_col = _preview_col
+    tab._header_preview_width = 0
+    _preview_col.config(width=1); _preview_col.pack_propagate(False)
+
+    def _fit_preview(event=None):
+        avail = _holder.winfo_width() - \
+            _controls.winfo_reqwidth() - 24
+        width = max(168, min(620, avail))
+        if abs(width - tab._header_preview_width) > 8:
+            tab._header_preview_width = width
+            _preview_col.config(width=width)
+            prev = getattr(tab, "_header_preview", None)
+            if prev is not None:
+                prev.config(width=width)
+            refresh = getattr(tab, "_header_preview_refresh", None)
+            if refresh: tab.after_idle(refresh)
+    _holder.bind("<Configure>", _fit_preview)
+    frm = _controls
     from src.ui.settings_centre_fields import attach_centre_fields
     attach_centre_fields(frm, tab)  # rows 0..7: clinic identity;
-    # the centre-logo row is 8, NOT 7 -- attach_centre_fields
-    # already uses row 7 for the Arabic month-names picker, and the
-    # logo widgets gridded onto row 7 painted over it (the user saw
-    # the month-name label mixed with the logo thumbnail, and the
-    # month combobox hidden behind the logo preview).
     tk.Label(frm, text=_s("settings.logo_label", lang), bg=th["panel"], fg=th["text"]).grid(row=8, column=0, padx=6, pady=4, sticky="w")
     tab._logo_preview = tk.Label(frm, text="", bg=th["panel"], fg=th["muted"])
     tab._logo_preview.grid(row=8, column=1, padx=4, pady=4, sticky="w")
@@ -150,14 +170,16 @@ def attach_storage_section(body, tab):
                    command=lambda: remove_logo(tab)).grid(row=8, column=3, padx=4, pady=4)
     refresh_logo_preview(tab)
     from src.ui.settings_print_header import attach_print_header
-    _next = attach_print_header(frm, tab, 9)  # rows 9..14
+    _next = attach_print_header(
+        frm, tab, 9, preview_parent=_preview_col,
+        preview_width=620)
     tab.reports_dir_var = tk.StringVar(tab, value=get_setting("reports_dir", "") or "")
     tab.scans_dir_var = tk.StringVar(tab, value=get_setting("scans_dir", "") or "")
     tab.images_dir_var = tk.StringVar(tab, value=get_setting("images_dir", "") or "")
     for row, key, pick, reset in ((_next, "settings.reports_dir", pick_reports_dir, reset_reports_dir),
                                   (_next + 1, "settings.images_dir", pick_scans_dir, reset_scans_dir)):
         tk.Label(frm, text=_s(key, lang), bg=th["panel"], fg=th["text"]).grid(row=row, column=0, padx=6, pady=4, sticky="w")
-        _lbl = tk.Label(frm, text="", bg=th["panel"], fg=th["muted"], wraplength=420, justify="left")
+        _lbl = tk.Label(frm, text="", bg=th["panel"], fg=th["muted"], wraplength=260, justify="left")
         _lbl.grid(row=row, column=1, padx=4, pady=4, sticky="w")
         if row == _next:
             tab._storage_reports_lbl = _lbl
@@ -170,8 +192,8 @@ def attach_storage_section(body, tab):
                        command=lambda r=reset: r(tab)).grid(row=row, column=3, padx=4, pady=4)
     _refresh_labels(tab)
     tk.Label(frm, text=_s("settings.images_note", lang), bg=th["panel"], fg=th["muted"],
-             wraplength=760, justify="left").grid(row=_next + 2, column=0, columnspan=4, padx=6, pady=4, sticky="w")
+             wraplength=520, justify="left").grid(row=_next + 2, column=0, columnspan=4, padx=6, pady=4, sticky="w")
     tk.Label(frm, text=_s("settings.storage_note", lang), bg=th["panel"], fg=th["muted"],
-             wraplength=760, justify="left").grid(row=_next + 3, column=0, columnspan=4, padx=6, pady=4, sticky="w")
+             wraplength=520, justify="left").grid(row=_next + 3, column=0, columnspan=4, padx=6, pady=4, sticky="w")
     rounded_button(frm, text=_s("settings.storage_save", lang), bg=th["accent"],
                    command=lambda: save_storage(tab)).grid(row=_next + 4, column=0, padx=6, pady=(4, 6), sticky="w")

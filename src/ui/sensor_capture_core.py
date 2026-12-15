@@ -10,6 +10,7 @@ from pathlib import Path
 from src.config.strings_r66 import r66_t
 from src.models.database import get_connection
 from src.models.scans import ensure_tables, register_scan
+from src.models import image_dedupe
 from src.models.sensor_image import apply_orientation, smooth_image
 from src.ui.settings_storage_ui import resolve_scans_dir
 
@@ -66,13 +67,20 @@ def save_captured(patient_id, image=None, data=None, kind="image",
         target = dest / f"{base}_{n}{suffix}"
         n += 1
     if kind == "dicom" or image is None:
-        target.write_bytes(data)
+        payload = data
     else:
-        image.save(target, format="PNG")
+        import io
+        buf = io.BytesIO(); image.save(buf, format="PNG")
+        payload = buf.getvalue()
     own_conn = conn is None
     conn = conn or get_connection()
+    ensure_tables(conn)
+    if image_dedupe.is_duplicate(conn, patient_id, data=payload):
+        if own_conn:
+            conn.close()
+        return ""  # same content already stored for this patient
+    target.write_bytes(payload)
     try:
-        ensure_tables(conn)
         desc = r66_t("sensor.tooth_desc", lang).format(tooth=tooth) if tooth else ""
         register_scan(conn, patient_id, scan_type, str(target), desc,
                       current_user or "")

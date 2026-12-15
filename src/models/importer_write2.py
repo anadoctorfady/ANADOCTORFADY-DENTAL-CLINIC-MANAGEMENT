@@ -1,17 +1,12 @@
-"""expenses / price-list templates / images half of
-the النواجذ write (split from importer_write.py, 200-line
-rule). Same contract: caller owns the transaction. Expenses
-and images are ledger-guarded like patients/payments, so a
-re-import duplicates neither (templates already were, via
-UNIQUE(category, text) + INSERT OR IGNORE)."""
-import re
+"""expenses / templates / images half of the النواجذ write
+(split from importer_write.py, 200-line rule). Caller owns
+the transaction. Ledger-guarded: re-import duplicates
+neither expenses nor images; image upload_date is the
+source date, never the import date."""
 from datetime import datetime
-from pathlib import Path
 
-from src.config.strings import t
 from src.models import importer_ledger as ledger
-from src.models.importer_core import (image_ext, money,
-                                      parse_date)
+from src.models.importer_core import money, parse_date
 from src.models.importer_patient import _s
 
 
@@ -24,7 +19,15 @@ def _expense_seen(conn, occ, table, row, field, target):
         return key, True
     tid = ledger.existing_target(conn, legacy, target)
     if tid is not None:
+        # The alias joins the ORIGINAL batch: a fresh timestamp
+        # would form a phantom latest batch (the undo target)
+        # on an otherwise no-op re-import.
+        got = conn.execute(
+            "SELECT imported_at FROM import_ledger WHERE key=? "
+            "AND target_table=? AND target_id=?",
+            (legacy, target, tid)).fetchone()
         ledger.record(conn, key, table, row.get("id"), target, tid,
+                      got[0] if got else
                       datetime.now().isoformat())
         return key, True
     return key, False
@@ -105,67 +108,7 @@ def write_templates(conn, data, stats, now):
                 stats["templates_skipped"] += 1
 
 
-def write_images(conn, data, stats, fid_by_pid, lang,
-                  entered_by, scans_dir, occ, now):
-    if scans_dir is None:
-        from src.config import image_location as il
-        scans_dir = il.require_available()["scans"]  # R78C
-    # Inline DDL, no commit: scans.ensure_tables commits, which
-    # would break the import transaction (all-or-nothing).
-    conn.execute("CREATE TABLE IF NOT EXISTS patient_scans("
-                 "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                 "patient_id INT, scan_type TEXT, "
-                 "file_path TEXT, description TEXT, "
-                 "upload_date TEXT, uploaded_by TEXT)")
-    for table in ("personal_images", "xrayimage"):
-        for row in data.get(table, []):
-            fid = fid_by_pid.get(_s(row.get("pid")))
-            blob = row.get("images")
-            if fid is None or not blob:
-                stats["orphan_rows"] += 1
-                continue
-            if isinstance(blob, str):
-                blob = blob.encode("latin-1", "replace")
-            lkey = occ.next(ledger.image_key(table, row, blob))
-            if ledger.already_imported(conn, lkey,
-                                       "patient_scans", fid):
-                stats["already_images"] += 1
-                continue
-            ext = image_ext(blob)
-            if ext == ".bin":
-                stats["images_unknown_format"] += 1
-            folder = Path(scans_dir) / str(fid)
-            folder.mkdir(parents=True, exist_ok=True)
-            # Source id is untrusted text: keep filename-safe
-            # characters only, so it can never traverse folders.
-            safe_id = re.sub(r"[^A-Za-z0-9_-]", "_",
-                             _s(row.get("id"))) or "x"
-            path = folder / ("imported_%s_%s%s"
-                             % (table, safe_id, ext))
-            n = 1
-            while path.exists():
-                n += 1
-                path = folder / ("imported_%s_%s_%d%s"
-                                 % (table, safe_id, n, ext))
-            path.write_bytes(blob)
-            stats["_files"].append(str(path))
-            date = parse_date(row.get("date")) or ""
-            desc = t("import.image_desc", lang)
-            if date:
-                desc += " " + date
-            cur = conn.execute(
-                "INSERT INTO patient_scans(patient_id, scan_type, "
-                "file_path, description, upload_date, uploaded_by) "
-                "VALUES(?,?,?,?,?,?)",
-                (fid, "image2d" if ext != ".bin" else "other",
-                 str(path), desc,
-                 datetime.now().isoformat(timespec="seconds"),
-                 entered_by))
-            ledger.record(conn, lkey, table, row.get("id"),
-                          "patient_scans", cur.lastrowid, now,
-                          created=1)
-            stats["images"] += 1
-
+from src.models.importer_blob_images import write_images  # noqa: F401,E402
 
 def balances(conn, data, stats, fid_by_pid, proposed, completed):
     names = {}

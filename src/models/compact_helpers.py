@@ -64,8 +64,11 @@ def stage_folders(roots, mapping):
 
 
 def remap_sync(conn, mapping):
-    """Synced rows only (pending refused earlier): keep their
-    record_id / payload patient references truthful."""
+    """All queue rows, synced and pending: keep their record_id /
+    payload patient references truthful. Compact still refuses
+    while pending exist (it renumbers live patients the server
+    keys by number); file-number reuse archives one deleted
+    holder and remaps his pending rows with him (round 87)."""
     for rid, table, rec, payload in conn.execute(
             "SELECT id, table_name, record_id, payload_json "
             "FROM sync_queue"):
@@ -79,7 +82,7 @@ def remap_sync(conn, mapping):
         except Exception:
             data = None
         if isinstance(data, dict):
-            for key in ("patient_file", "file_number"):
+            for key in ("patient_file", "file_number", "patient_id"):
                 v = data.get(key)
                 if str(v).isdigit() and int(v) in mapping:
                     data[key] = type(v)(mapping[int(v)]) \

@@ -51,7 +51,8 @@ def ensure_round12_schema(cur):
     # NOT kind: the sync payload already uses 'kind' for the SYNC
     # record kind (finance_sync.FIN_KINDS) and the pull-apply path
     # drops that key, so a 'kind' column would never survive sync.
-    for col in ("row_kind TEXT DEFAULT 'session'", "note TEXT DEFAULT ''"):
+    for col in ("row_kind TEXT DEFAULT 'session'", "note TEXT DEFAULT ''",
+                "linked_id INTEGER"):  # r88: split-excess -> session row
         try:
             cur.execute(f"ALTER TABLE financials ADD COLUMN {col}")
         except sqlite3.OperationalError:
@@ -63,3 +64,16 @@ def ensure_round12_schema(cur):
         cur.execute("ALTER TABLE users ADD COLUMN finance_password_hash TEXT")
     except sqlite3.OperationalError:
         pass  # already exists
+    # Round 88 codes: ICD-10/ICD-11 on diagnoses + lab_results
+    # (LOINC-coded observations). lab_results is LOCAL only for
+    # now (not in the sync tables); it exports via FHIR.
+    for col in ("icd10_code TEXT DEFAULT ''",
+                "icd11_code TEXT DEFAULT ''"):
+        try:
+            cur.execute(f"ALTER TABLE diagnoses ADD COLUMN {col}")
+        except sqlite3.OperationalError:
+            pass  # already exists
+    cur.execute("""CREATE TABLE IF NOT EXISTS lab_results(
+        id INTEGER PRIMARY KEY AUTOINCREMENT, patient_file INT,
+        date TEXT, loinc_code TEXT, test_name TEXT, value TEXT,
+        unit TEXT, note TEXT, author TEXT, created_at TEXT)""")

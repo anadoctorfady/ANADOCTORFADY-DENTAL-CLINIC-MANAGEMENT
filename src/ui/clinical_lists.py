@@ -15,7 +15,7 @@ from src.config.theme import current, RADIUS_TABLE
 from src.models.database import get_connection; from src.models.history_money import money_map
 from src.ui.scans_tab import build_scans_section; from src.ui.rounded import rounded_button; from src.ui.rounded_frame import RoundedFrame; from src.ui import clinical_referrals as _ref
 from src.ui.vivid_rows import ensure_vivid_style, vivid_tree
-from src.config.theme import is_dark; from src.ui.clinical_table_style import stack_color
+from src.config.theme import is_dark; from src.ui.clinical_table_style import bind_inner_wheel, stack_color
 from src.ui import clinical_edit as _edit; from src.ui import clinical_history as _hist; from src.ui import clinical_xray as _xray
 from src.ui import clinical_payments_review as _review  # zone 3
 # diag/proc trees gained Total/Paid/Remaining after their column.
@@ -33,7 +33,7 @@ HIST_WIDTHS = {"date": 90, "tooth": 60, "diag": 460, "proc": 460, "total": 150, 
 XRAY_COL_KEYS = {"date": "clinical.col_xray_date", "path": "clinical.col_path",
                  "desc": "clinical.col_desc"}
 TOP_TREES = ("tree_diag", "tree_proc")  # the "what was done" trees
-FIN_LIST_ROWS = 6  # bounded visible rows of tree_fin
+FIN_LIST_ROWS = 15  # round 86: full-height payments review (was 6, cramped)
 
 def _ensure_hist_state(tab):
     if not hasattr(tab, "_hist_rows"):
@@ -64,12 +64,15 @@ def _make_tree(tab, nb, spec):
         tr.column(c, width=HIST_WIDTHS.get(c, 150), minwidth=50,
                   stretch=c not in ("date", "tooth"))
     if attr == "tree_fin":
-        # the payments list is BOUNDED (6 rows) with its
-        # own vertical scrollbar. NO wheel binding of its own
-        # any more -- the wheel over this table scrolls the page
-        # (wheel_scroll.install_page_wheel, the global page-scroll
-        # rule); the scrollbar still scrolls the list itself.
+        # Round 86 (owner: trapped in a small table, wheel
+        # did not scroll it, before was better): FULL-height
+        # list (15 rows) with its own scrollbar AND its own
+        # wheel -- bind_inner_wheel's instance binding runs
+        # before wheel_scroll's page delegate class binding,
+        # so the wheel scrolls THIS table through all
+        # payments; at either end it falls through to the page.
         tr.configure(height=FIN_LIST_ROWS)
+        bind_inner_wheel(tr)
         sb = ttk.Scrollbar(wrap.inner, orient="vertical", command=tr.yview)
         tr.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")

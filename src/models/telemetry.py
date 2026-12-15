@@ -19,7 +19,7 @@ from datetime import date, datetime, timezone
 
 from src.models.database import get_setting, set_setting
 
-APP_VERSION = "2.2.3"
+APP_VERSION = "2.2.4"
 # the user's own Realtime Database is the
 # DEFAULT — fresh installs send from first launch; cleared ("") stays empty.
 DEFAULT_FB_URL = "https://anadoctorfady-default-rtdb.firebaseio.com/"

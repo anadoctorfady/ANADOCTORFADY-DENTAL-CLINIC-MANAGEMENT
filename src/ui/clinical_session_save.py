@@ -139,6 +139,13 @@ def _save_edit(tab):
 
 
 def _after(tab, fid):
+    # Round 88 mirror first (History + Payments review agree
+    # even if the full load below fails partway), then full load.
+    try:
+        from src.ui.clinical_money_refresh import refresh_money_views
+        refresh_money_views(tab, fid)
+    except Exception:
+        pass
     try:
         tab.load(fid)
     except Exception:

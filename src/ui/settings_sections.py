@@ -32,6 +32,9 @@ def toggle_admin_sections(tab, can):
             (getattr(tab, "storage_wrap", None), tab._sync_wrap),
             (getattr(tab, "_data_location_wrap", None),
              getattr(tab, "storage_wrap", None) or tab._sync_wrap),
+            (getattr(tab, "_integration_wrap", None),
+             getattr(tab, "_data_location_wrap", None) or
+             getattr(tab, "storage_wrap", None) or tab._sync_wrap),
             (tab._rn_wrap, tab._tf_wrap)]
     # import section is ADMIN-role only (stricter than
     # settings.manage): shown only when the role is admin.

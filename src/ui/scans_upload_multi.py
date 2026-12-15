@@ -13,6 +13,7 @@ from tkinter import messagebox
 
 from src.config.strings import t
 from src.models.database import get_connection
+from src.models import image_dedupe
 from src.models.scans import (IMAGE_EXTS, MESH_EXTS, ensure_tables,
                               register_scan)
 from src.ui.settings_storage_ui import resolve_scans_dir
@@ -47,9 +48,14 @@ def upload_files(parent, patient_file, sources, current_user="",
     added, skipped = [], []
     conn = get_connection()
     ensure_tables(conn)
+    known = image_dedupe.patient_image_hashes(conn, patient_file)
     try:
         for src in sources:
             name = Path(src).name
+            if image_dedupe.is_duplicate(conn, patient_file,
+                                         path=src, known=known):
+                skipped.append(f"{name}: {t('scans.skip_duplicate', lang)}")
+                continue
             if not is_supported(src):
                 skipped.append(f"{name}: {t('scans.skip_unsupported', lang)}")
                 continue

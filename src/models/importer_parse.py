@@ -38,37 +38,51 @@ _AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹",
 
 
 def parse_date(value):
-    """Text date -> ISO 'YYYY-MM-DD' or None. Defensive: the source
-    stores dates as text in unknown format(s). Day-first is tried
-    before month-first (the region writes d/m/Y); an impossible
-    day-first date (month 13) falls through to month-first. Time
-    parts and Arabic-Indic digits are tolerated. Never raises."""
+    """Text date -> ISO 'YYYY-MM-DD' or None (see parse_datetime)."""
+    return parse_datetime(value)[0]
+
+
+def parse_datetime(value):
+    """Text date -> (ISO 'YYYY-MM-DD' or None, 'HH:MM' or '').
+
+    Round 86: current_treat.treat_date carries the EXACT work
+    time ("2024/02/21 01:47"); the time is preserved, never
+    dropped. '' when the source has no time part (a plain date,
+    or a datetime at midnight -- a date-typed value). Defensive:
+    day-first before month-first (the region writes d/m/Y); an
+    impossible day-first date falls through to month-first.
+    Arabic-Indic digits tolerated. Never raises."""
     if value is None:
-        return None
-    if isinstance(value, (datetime, date)):
-        return value.strftime("%Y-%m-%d")
+        return None, ""
+    if isinstance(value, datetime):
+        tm = value.strftime("%H:%M") if (value.hour or value.minute
+                                        or value.second) else ""
+        return value.strftime("%Y-%m-%d"), tm
+    if isinstance(value, date):
+        return value.strftime("%Y-%m-%d"), ""
     s = str(value).strip().translate(_AR_DIGITS)
     if not s:
-        return None
+        return None, ""
     s = re.sub(r"\s+", " ", s)
     s = re.sub(r"(\d{2}:\d{2}:\d{2})\.\d+$", r"\1", s)
     for fmt in _DATE_FORMATS:
         try:
-            d = datetime.strptime(s, fmt).date()
+            d = datetime.strptime(s, fmt)
         except ValueError:
             continue
         if 1900 <= d.year <= 2100:
-            return d.isoformat()
+            tm = d.strftime("%H:%M") if ":" in s else ""
+            return d.strftime("%Y-%m-%d"), tm
     # Last resort: first YYYY-MM-DD / YYYY/MM/DD run in longer text.
     m = re.search(r"(19|20)\d\d[-/.]\d{1,2}[-/.]\d{1,2}", s)
     if m:
         raw = re.sub(r"[/.]", "-", m.group(0))
         try:
             return datetime.strptime(raw, "%Y-%m-%d") \
-                .date().isoformat()
+                .date().isoformat(), ""
         except ValueError:
-            return None
-    return None
+            return None, ""
+    return None, ""
 
 
 def valid_tooth(value):

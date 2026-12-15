@@ -33,7 +33,7 @@ from src.config.strings import t
 from src.config.strings_r16_clinical import r16_t
 from src.config.theme import current, RADIUS_TABLE
 from src.models.history_money import session_rows
-from src.ui.clinical_table_style import r15_t
+from src.ui.clinical_table_style import bind_inner_wheel, r15_t
 from src.ui.rounded_frame import RoundedFrame
 from src.ui.vivid_rows import ensure_vivid_style, vivid_tree
 
@@ -45,7 +45,7 @@ COL_KEYS = {"date": "clinical.col_date", "tooth": "clinical.col_tooth",
             "procedure": "clinical.col_proc",
             "total": "clinical.col_total", "paid": "clinical.col_paid",
             "remain": "clinical.col_remain"}
-WIDTHS = {"date": 90, "tooth": 60, "complaint": 200, "symptom": 200,
+WIDTHS = {"date": 125, "tooth": 60,  # date+exact time (round 86) "complaint": 200, "symptom": 200,
           "diagnosis": 200, "procedure": 200, "total": 100,
           "paid": 100, "remain": 100}
 _VALUE_KEY = {"remain": "remaining"}  # column id -> session dict key
@@ -108,14 +108,21 @@ def build_history_tree(tab, parent):
     tab.history_columns = cols
     wrap = RoundedFrame(parent, bg=th["panel"], border=th["border"], radius=RADIUS_TABLE)
     wrap.pack(fill="x", padx=4, pady=2)
-    # the session table wears the vivid rotating rows.
-    tree = ttk.Treeview(wrap.inner, columns=cols, show="headings", height=5,
+    # Round 86: full-height History (was 5 rows, no scrollbar,
+    # wheel scrolled the page -- older stages unreachable).
+    tree = ttk.Treeview(wrap.inner, columns=cols, show="headings", height=12,
                         style=ensure_vivid_style())
     for c in cols:
         tree.heading(c, text=t(COL_KEYS[c], lang))
         tree.column(c, width=WIDTHS.get(c, 120), minwidth=50,
                     stretch=c in CLINICAL_COLS)
-    tree.pack(fill="both", expand=True)
+    sb = ttk.Scrollbar(wrap.inner, orient="vertical",
+                       command=tree.yview)
+    tree.configure(yscrollcommand=sb.set)
+    sb.pack(side="right", fill="y")
+    tree.pack(side="left", fill="both", expand=True)
+    tree._v_scrollbar = sb
+    bind_inner_wheel(tree)
     tab.tree_history = tree
     tab._history_sessions = []
     # double-click loads the session into the entry area

@@ -1,30 +1,18 @@
-"""Per-session money for the clinical History (;
-extends session_rows for the unified clinical table).
+"""Per-session money for the clinical History.
 
-A session = the diagnoses/procedures rows for one patient on one
-visit_date with one tooth selection, plus that date's visit-level
-complaints row (complaints carry no tooth, so complaint/symptom
-text shows on every session row of the date).
+A session = diagnoses/procedures rows for one patient on one
+visit_date (round 86: may carry exact time, "2024-02-21 01:47")
+with one tooth selection, plus that day's visit-level
+complaints row (shown on every session row of the day).
+Money: a financial row belongs to a session when patient_file,
+visit_date AND tooth SET all match; same-session rows SUM; a
+multi-tooth row shows IN FULL only on the exact-set session;
+row_kind='payment' rows are excluded (patient-level money).
+Amounts are base-currency via converted_amounts. Session keys:
+complaints_id, diagnosis_ids/procedure_ids/financial_ids, meta
+(author, created_at) per kind for the 24h rule, tooth_raw,
+money_currency."""
 
-Money attribution: a financial row belongs to a session when
-patient_file, visit_date AND the tooth SET all match (order /
-whitespace insensitive) -- financials.tooth_number is the
-comma-joined chart selection captured at payment time, like
-diagnoses/procedures.tooth_number at save time. Same-session rows
-SUM; a multi-tooth row ("16,11") shows IN FULL only on the
-exact-set session (never split/duplicated); a row matching no
-session appears in no session row but still counts in
-patient_totals. row_kind='payment' rows (standalone
-payments) are excluded here entirely — patient-level money only.
-Amounts are base-currency via converted_amounts.
-
-session keys (existing keys unchanged): complaints_id
-(latest complaints row id for the date or None), diagnosis_ids /
-procedure_ids / financial_ids, meta {"complaint"/"diagnosis"/
-"procedure": (author, created_at) of latest/newest row or None}
-for the 24h rule, tooth_raw (stored tooth_number, "" toothless)
-and money_currency (rows' single currency, blank = base, else
-None)."""
 from src.models.database import get_connection, init_db
 from src.models.finance_totals import converted_amounts
 from src.models.currency import default_currency
@@ -179,7 +167,12 @@ def session_rows(patient_file):
     for key in order:
         s = sessions[key]
         seen_dates.add(s["date"])
-        comp = complaints.get(s["date"])
+        # Round 86: a timed stage ("2024-02-21 01:47") still
+        # carries that day's visit-level complaint text.
+        comp = complaints.get(s["date"]) or \
+            complaints.get(s["date"][:10])
+        if comp:
+            seen_dates.add(s["date"][:10])
         out.append(_mk(s["date"], s["tooth"],
                        comp["texts"] if comp else [],
                        " | ".join(s["diagnosis"]),

@@ -41,8 +41,12 @@ def _picked(var, keys, lang, default):
     return default
 
 
-def attach_print_header(frm, tab, row):
-    """Designer rows starting at `row`; returns the next free row."""
+def attach_print_header(frm, tab, row, preview_parent=None,
+                        preview_width=620):
+    """Designer rows starting at `row`; returns the next free row.
+    The live preview sits BESIDE the controls (owner request):
+    in `preview_parent` when the caller provides a side column,
+    else in a side column of `frm` itself -- never below."""
     from src.config.theme import current
     th, lang = current(), _lang(tab)
     tk.Label(frm, text=_tr74("settings.print_header_title", lang),
@@ -56,7 +60,7 @@ def attach_print_header(frm, tab, row):
     tab.doctor_name_var = tk.StringVar(
         tab, value=get_setting("doctor_name", "") or "")
     RoundedEntry(frm, textvariable=tab.doctor_name_var,
-                 width=40).grid(row=row + 1, column=1, padx=4,
+                 width=32).grid(row=row + 1, column=1, padx=4,
                                 pady=4, sticky="w")
     # R78B: specialty & certificates text (empty by default).
     tk.Label(frm, text=_tr78("settings.header_line_specialty",
@@ -66,7 +70,7 @@ def attach_print_header(frm, tab, row):
     tab.specialty_var = tk.StringVar(
         tab, value=get_setting("doctor_specialty", "") or "")
     RoundedEntry(frm, textvariable=tab.specialty_var,
-                 width=40).grid(row=row + 2, column=1, padx=4,
+                 width=32).grid(row=row + 2, column=1, padx=4,
                                 pady=4, sticky="w")
     # H: one row per header line -- own position + layout.
     tab.header_line_vars = {}
@@ -92,7 +96,7 @@ def attach_print_header(frm, tab, row):
                 "settings.header_beside" if line_beside(line)
                 else "settings.header_new_line", lang))
             RoundedCombobox(
-                frm, width=18, state="readonly",
+                frm, width=15, state="readonly",
                 values=[_tr75("settings.header_new_line", lang),
                         _tr75("settings.header_beside", lang)],
                 textvariable=beside_var).grid(
@@ -113,19 +117,32 @@ def attach_print_header(frm, tab, row):
     # R78B: syndicate/certificates image rows + stretch rows.
     from src.ui.settings_header_images import attach_header_images
     r = attach_header_images(frm, tab, r)
-    tk.Label(frm, text=_tr74("settings.header_preview", lang),
-             bg=th["panel"], fg=th["text"]).grid(
-                 row=r, column=0, padx=6, pady=4, sticky="nw")
-    # H: preview box grows with content (no fixed height,
+    # Preview BESIDE the controls, aligned with the top of the
+    # personal-info fields, so edits show at once without
+    # scrolling down. Box grows with content (no fixed height,
     # no clipping even at Large logo size), wide and clear.
-    prev = tk.Frame(frm, bg=th["card"], highlightthickness=1,
-                    highlightbackground=th["border"], width=680)
-    prev.grid(row=r, column=1, columnspan=3, padx=4, pady=4,
-              sticky="ew")
+    _own_parent = preview_parent is None
+    if _own_parent:
+        preview_parent = tk.Frame(frm, bg=th["panel"])
+        preview_parent.grid(row=0, column=4, rowspan=40,
+                            padx=(16, 6), pady=4, sticky="n")
+    tk.Label(preview_parent,
+             text=_tr74("settings.header_preview", lang),
+             bg=th["panel"], fg=th["text"],
+             font=("Segoe UI", 10, "bold")).pack(anchor="w",
+                                                 pady=(2, 4))
+    prev = tk.Frame(preview_parent, bg=th["card"],
+                    highlightthickness=1,
+                    highlightbackground=th["border"],
+                    width=preview_width)
+    prev.pack(anchor="nw", fill="x")
+    prev.config(width=preview_width)
     tab._header_preview = prev
-    r += 1
+    if _own_parent:
+        tab._header_preview_width = preview_width
+    tab._header_preview_parent = preview_parent
     tk.Label(frm, text=_tr74("settings.header_hint", lang),
-             bg=th["panel"], fg=th["muted"], wraplength=760,
+             bg=th["panel"], fg=th["muted"], wraplength=520,
              justify="left").grid(row=r, column=0, columnspan=4,
                                   padx=6, pady=2, sticky="w")
     from src.ui.settings_header_preview import refresh_preview

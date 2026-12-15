@@ -67,8 +67,9 @@ def store_split(tab, fid, date, tooth, total, plan, note=""):
         return 0.0
     cur, rate, rdate, base, doctor = ctx
     user = getattr(tab, "current_user", "fady")
+    rid = None
     if total or session_paid:
-        _sm.save_session_money(fid, date, tooth, total, session_paid,
+        rid = _sm.save_session_money(fid, date, tooth, total, session_paid,
                                currency=cur, rate=rate, rate_date=rdate,
                                base=base, doctor=doctor, entered_by=user,
                                note=note)
@@ -76,7 +77,7 @@ def store_split(tab, fid, date, tooth, total, plan, note=""):
         _pay.save_standalone_payment(fid, excess, date, currency=cur,
                                      rate=rate, rate_date=rdate, base=base,
                                      doctor=doctor, entered_by=user,
-                                     note=note)
+                                     note=note, linked_id=rid)
         return excess
     return 0.0
 

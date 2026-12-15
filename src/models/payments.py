@@ -27,7 +27,7 @@ from src.models.session_money import _insert_money
 
 def save_standalone_payment(fid, amount, visit_date, currency="SYP",
                             rate=None, rate_date=None, base=None,
-                            doctor=None, entered_by=None, note=""):
+                            doctor=None, entered_by=None, note="", linked_id=None):
     """Record ONE standalone payment; return the new row id.
 
     ValueError when the amount is not a positive finite number
@@ -44,7 +44,7 @@ def save_standalone_payment(fid, amount, visit_date, currency="SYP",
         rid = _insert_money(conn, fid, visit_date, "", 0.0, amount,
                             currency, rate, rate_date, base, doctor,
                             entered_by, row_kind="payment",
-                            note=(note or "").strip())
+                            note=(note or "").strip(), linked_id=linked_id)
         conn.commit()
         return rid
     finally:

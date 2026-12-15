@@ -53,11 +53,11 @@ def _sessions(date_from, date_to):
     conn = get_connection(); cur = conn.cursor()
     cur.execute("""SELECT DISTINCT patient_file FROM (
         SELECT patient_file FROM procedures
-            WHERE visit_date BETWEEN ? AND ?
+            WHERE substr(visit_date,1,10) BETWEEN ? AND ?
         UNION SELECT patient_file FROM financials
-            WHERE visit_date BETWEEN ? AND ?
+            WHERE substr(visit_date,1,10) BETWEEN ? AND ?
         UNION SELECT patient_file FROM diagnoses
-            WHERE visit_date BETWEEN ? AND ?)""",
+            WHERE substr(visit_date,1,10) BETWEEN ? AND ?)""",
                 (date_from, date_to) * 3)
     files = [r[0] for r in cur.fetchall() if r[0] is not None]
     conn.close()

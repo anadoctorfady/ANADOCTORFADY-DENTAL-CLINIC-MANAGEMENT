@@ -65,7 +65,7 @@ def currencies_present():
 
 
 def _rng(col, start, end):
-    return (f" AND {col} BETWEEN ? AND ?", [start, end]) if start and end else ("", [])
+    return (f" AND substr({col},1,10) BETWEEN ? AND ?", [start, end]) if start and end else ("", [])
 
 
 def _other_sum(cur, table, amt, date_col, currency, base, start, end):
@@ -142,7 +142,7 @@ def doctor_income_currency(username, currency, start=None, end=None):
            "WHERE doctor=? AND COALESCE(NULLIF(TRIM(currency),''),?) = ?")
     args = [username or "", base, currency]
     if start and end:
-        sql += " AND visit_date BETWEEN ? AND ?"; args += [start, end]
+        sql += " AND substr(visit_date,1,10) BETWEEN ? AND ?"; args += [start, end]
     cur.execute(sql, args)
     tot, paid, rem, cnt = cur.fetchone(); conn.close()
     return {"total": float(tot), "paid": float(paid),
